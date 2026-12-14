@@ -71,8 +71,18 @@ phone ping, alarm sound, and a flashing radar figure.
 | `demo/` | demo server, glasses view, the Short's scene page and the music generator |
 | `android/` | the Android app (WebView wrapper with native Wi-Fi/Bluetooth sensing) |
 
-## Credits
+## Credits & thanks
 
-Made by **Whobeefpv** & Claude. Person detector: [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX)
-via [OpenCV Zoo](https://github.com/opencv/opencv_zoo) (Apache-2.0, see `models/LICENSE-yolox`).
+Made by **Whobeefpv** & **Claude**. Big thanks to the people whose work made this possible:
+
+- **Inspiration:** [SquachWatch-CYD](https://github.com/skizzophrenic/SquachWatch-CYD) by skizzophrenic, for making
+  radio-signal watching fun, and [RuView](https://github.com/ruvnet/RuView) by ruvnet, for pushing Wi-Fi people and
+  pose sensing in the open. No code was copied from either; they inspired the ideas.
+- **Person detector:** [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) by Megvii via
+  [OpenCV Zoo](https://github.com/opencv/opencv_zoo) (Apache-2.0, see `models/LICENSE-yolox`), run with [OpenCV](https://opencv.org).
+- **Camera firmware:** Espressif's [Arduino-ESP32](https://github.com/espressif/arduino-esp32) *CameraWebServer* example.
+- **Linux & SteamOS pieces:** BlueZ, NetworkManager, KDE Plasma, [KDE Connect](https://kdeconnect.kde.org),
+  Valve's steamos-manager and [Waydroid](https://waydro.id).
+
+Full list, licenses, the Dragon Ball fan-tribute note and trademarks: **[CREDITS.md](CREDITS.md)**.
 The video soundtrack is original, synthesized by `demo/make_music.py`. Code license: MIT (see `LICENSE`).
