@@ -71,6 +71,9 @@ phone ping, alarm sound, and a flashing radar figure.
 | `demo/` | demo server, glasses view, the Short's scene page and the music generator |
 | `android/` | the Android app (WebView wrapper with native Wi-Fi/Bluetooth sensing) |
 
+## Sister project
+**[🐝 Whobee FPV](https://github.com/balaenriquezofficial/whobee-fpv)**: watch analog and HDZero FPV video on the Legion Go S with a cheap USB Wi-Fi adapter (built on fpvDROID). Human Sense's FPV button opens it.
+
 ## Credits & thanks
 
 Made by **Whobeefpv** & **Claude**. Big thanks to the people whose work made this possible:
