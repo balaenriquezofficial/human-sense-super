@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Human Sense Super · through the glasses (demo)</title>
+<style>
+  /* Simulates looking through see-through display glasses: the HUD's black is clear, so only its
+     edge info floats over the room. The room and person are drawn from the demo scene (made up).
+     Run with demo/demo_server.py and open /demo/glasses.html */
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #world { position: fixed; inset: 0; width: 100%; height: 100%; filter: brightness(.72); }
+  #hud { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; mix-blend-mode: screen; }
+  #lens { position: fixed; inset: 0; pointer-events: none;
+          background: radial-gradient(ellipse 74% 80% at 50% 50%, transparent 60%, rgba(0,0,0,.5) 82%, #000 100%); }
+  #tag { position: fixed; left: 50%; bottom: 1.2vh; transform: translateX(-50%); color: #ffffff80;
+         font: 600 1.4vh/1 monospace; letter-spacing: .3em; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<iframe id="hud" src="/hud?theme=neon"></iframe>
+<div id="lens"></div>
+<div id="tag">SIMULATED VIEW THROUGH THE GLASSES · DEMO SCENE</div>
+<script>
+const cv = document.getElementById('world'); let g = cv.getContext('2d');
+let S = null, people = [];            // smoothed people: {x, y, w, h, pose}
+new EventSource('/stream').onmessage = e => { S = JSON.parse(e.data); };
+
+function room(W, H, t) {
+  const hz = H * 0.58;                                        // where the floor meets the back wall
+  let gr = g.createLinearGradient(0, 0, 0, hz);               // back wall, warm evening light
+  gr.addColorStop(0, '#5b5a63'); gr.addColorStop(1, '#7a7468'); g.fillStyle = gr; g.fillRect(0, 0, W, hz);
+  gr = g.createLinearGradient(0, hz, 0, H);                   // wooden floor
+  gr.addColorStop(0, '#6b4f36'); gr.addColorStop(1, '#3d2a1b'); g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
+  g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2;         // floor boards in perspective
+  for (let i = -12; i <= 12; i++) { g.beginPath(); g.moveTo(W / 2 + i * W * 0.035, hz); g.lineTo(W / 2 + i * W * 0.22, H); g.stroke(); }
+  g.fillStyle = '#4a4038'; g.fillRect(0, hz - 6, W, 12);      // skirting board
+  // window with daylight on the left
+  g.fillStyle = '#c9dbe8'; g.fillRect(W * 0.08, H * 0.12, W * 0.2, H * 0.3);
+  g.fillStyle = '#e8f1f7'; g.fillRect(W * 0.09, H * 0.135, W * 0.085, H * 0.27); g.fillRect(W * 0.185, H * 0.135, W * 0.085, H * 0.27);
+  g.fillStyle = 'rgba(255,250,235,.08)';                      // light spill on the floor
+  g.beginPath(); g.moveTo(W * 0.08, hz); g.lineTo(W * 0.28, hz); g.lineTo(W * 0.42, H); g.lineTo(W * 0.0, H); g.fill();
+  // door on the right
+  g.fillStyle = '#8a6c4c'; g.fillRect(W * 0.7, H * 0.16, W * 0.13, hz - H * 0.16);
+  g.fillStyle = '#d8c39a'; g.beginPath(); g.arc(W * 0.81, H * 0.4, 6, 0, 7); g.fill();
+  // couch against the back wall
+  g.fillStyle = '#39506a'; g.fillRect(W * 0.36, hz - H * 0.13, W * 0.26, H * 0.13);
+  g.fillStyle = '#2f4358'; g.fillRect(W * 0.35, hz - H * 0.17, W * 0.28, H * 0.06);
+  // rug
+  g.fillStyle = 'rgba(150,60,60,.35)'; g.beginPath(); g.ellipse(W * 0.5, hz + H * 0.22, W * 0.3, H * 0.09, 0, 0, 7); g.fill();
+}
+
+function person(W, H, p, t) {
+  // the camera box (0..1) mapped onto the room; drawn as a soft human silhouette
+  const x1 = p.x * W, x2 = (p.x + p.w) * W, y1 = (0.25 + p.y * 0.75) * H, y2 = (0.25 + (p.y + p.h) * 0.75) * H;
+  const skin = '#c79a7a', shirt = '#2d6f8f', jeans = '#2c3550';
+  g.save();
+  if (p.pose === 'lying' || p.pose === 'fallen') {
+    const cy = (y1 + y2) / 2, th = Math.min(60, (y2 - y1) * 0.55), L = Math.min(x2 - x1, th * 6.5);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse((x1 + x2) / 2, cy + th * 0.6, L * 0.55, th * 0.35, 0, 0, 7); g.fill();
+    g.fillStyle = skin; g.beginPath(); g.arc(x1 + th * 0.5, cy, th * 0.42, 0, 7); g.fill();
+    g.fillStyle = shirt; g.beginPath(); g.roundRect(x1 + th * 0.95, cy - th * 0.45, L * 0.42, th * 0.9, th * 0.3); g.fill();
+    g.fillStyle = jeans; g.beginPath(); g.roundRect(x1 + th * 0.95 + L * 0.4, cy - th * 0.35, L * 0.45, th * 0.7, th * 0.2); g.fill();
+    if (p.pose === 'fallen') {                                 // an arm flung out
+      g.strokeStyle = shirt; g.lineWidth = th * 0.28; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x1 + th * 1.3, cy - th * 0.2); g.lineTo(x1 + th * 1.1, cy - th * 1.1); g.stroke();
+    }
+  } else {
+    const h = y2 - y1, cx = (x1 + x2) / 2, sit = p.pose === 'sitting', sway = Math.sin(t * 1.7) * h * 0.006;
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(cx, y2, h * 0.16, h * 0.035, 0, 0, 7); g.fill();
+    g.fillStyle = jeans;
+    if (sit) { g.beginPath(); g.roundRect(cx - h * 0.1, y1 + h * 0.55, h * 0.3, h * 0.12, h * 0.04); g.fill();
+               g.fillRect(cx + h * 0.12, y1 + h * 0.6, h * 0.07, h * 0.38); }
+    else { g.beginPath(); g.roundRect(cx - h * 0.085, y1 + h * 0.52, h * 0.075, h * 0.47, h * 0.03); g.fill();
+           g.beginPath(); g.roundRect(cx + h * 0.01, y1 + h * 0.52, h * 0.075, h * 0.47, h * 0.03); g.fill(); }
+    g.fillStyle = shirt; g.beginPath(); g.roundRect(cx - h * 0.11 + sway, y1 + h * 0.15, h * 0.22, h * 0.4, h * 0.06); g.fill();
+    g.beginPath(); g.roundRect(cx - h * 0.15 + sway, y1 + h * 0.17, h * 0.05, h * 0.33, h * 0.025); g.fill();
+    g.beginPath(); g.roundRect(cx + h * 0.10 + sway, y1 + h * 0.17, h * 0.05, h * 0.33, h * 0.025); g.fill();
+    g.fillStyle = skin; g.beginPath(); g.arc(cx + sway, y1 + h * 0.075, h * 0.07, 0, 7); g.fill();
+    g.fillStyle = '#3a2a20'; g.beginPath(); g.arc(cx + sway, y1 + h * 0.06, h * 0.072, Math.PI, 0); g.fill();
+  }
+  g.restore();
+}
+
+// the room never changes: draw it once into a cached canvas (cheap frames, smooth recording)
+let bg = null;
+function frame(ms) {
+  if (cv.width !== innerWidth || cv.height !== innerHeight || !bg) {
+    cv.width = innerWidth; cv.height = innerHeight;
+    bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
+    const g0 = g; g = bg.getContext('2d'); room(bg.width, bg.height, 0); g = g0;
+  }
+  const W = cv.width, H = cv.height, t = ms / 1000;
+  g.drawImage(bg, 0, 0);
+  const cam = S && S.cam, boxes = (cam && cam.ok && cam.boxes) || [], poses = (cam && cam.poses) || [];
+  // smooth toward the latest boxes so motion looks natural
+  people = boxes.map((b, i) => {
+    const want = { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1], pose: poses[i] || 'standing' };
+    const old = people[i];
+    if (!old || old.pose !== want.pose) return want;
+    for (const k of ['x', 'y', 'w', 'h']) want[k] = old[k] + (want[k] - old[k]) * 0.15;
+    return want;
+  });
+  people.forEach(p => person(W, H, p, t));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

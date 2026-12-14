@@ -1,0 +1,11 @@
+[Unit]
+Description=Human Sense Super background motion sensor
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/human-sense-super/humansense.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

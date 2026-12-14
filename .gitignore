@@ -1,0 +1,18 @@
+# local state and logs
+settings.json
+*.log
+cam_latest.jpg
+__pycache__/
+.venv/
+# the detector model is downloaded by setup.sh
+models/*.onnx
+# Android build output and signing keys
+android/build/
+android/assets/
+*.apk
+*.idsig
+*.keystore
+*.jks
+# backups
+*.bak*
+*.v[0-9]*

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Human Sense Super · YouTube Short (1080x1920)</title>
+<style>
+  /* A 59 s vertical video, played live from demo/demo_server.py and recorded at 1080x1920.
+     ?gh=USER puts your GitHub link on the end card. */
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #05070b; color: #fff;
+               font-family: "Noto Sans", "DejaVu Sans", sans-serif; }
+  body::before { content: ""; position: fixed; inset: 0; opacity: .35;
+    background: radial-gradient(circle at 50% 30%, #12304a 0, transparent 60%),
+                repeating-linear-gradient(0deg, transparent 0 59px, #0f2233 59px 60px),
+                repeating-linear-gradient(90deg, transparent 0 59px, #0f2233 59px 60px); }
+  .scene { position: absolute; inset: 0; opacity: 0; transition: opacity .45s; }
+  .scene.on { opacity: 1; }
+  #cap { position: absolute; left: 60px; right: 60px; top: 150px; height: 380px; display: flex; flex-direction: column;
+         justify-content: center; text-align: center; z-index: 5; }
+  #cap .l1 { font-size: 78px; font-weight: 900; line-height: 1.05; letter-spacing: -1px; text-shadow: 0 6px 30px #000; }
+  #cap .l2 { margin-top: 22px; font-size: 44px; font-weight: 700; color: #9fe7ff; line-height: 1.15; }
+  #cap .hl { color: #3fe8ff; } #cap .pk { color: #ff3fd0; } #cap .gr { color: #39ff88; } #cap .rd { color: #ff4a3a; }
+  #cap.pop { animation: pop .4s ease-out; }
+  @keyframes pop { from { transform: scale(.86); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* the handheld screen */
+  .dev { position: absolute; left: 30px; top: 560px; width: 1020px; height: 645px; border-radius: 46px; background: #15181e;
+         box-shadow: 0 0 0 3px #2a2f38, 0 30px 80px #000; }
+  .dev .scr { position: absolute; left: 10px; top: 10px; width: 1000px; height: 625px; border-radius: 36px; overflow: hidden; }
+  .dev iframe { width: 1536px; height: 960px; border: 0; transform: scale(.65104); transform-origin: 0 0; }
+  .zoom { position: absolute; left: 40px; top: 1250px; width: 1000px; height: 600px; border-radius: 30px; overflow: hidden;
+          box-shadow: 0 0 0 3px #3fe8ff55, 0 0 60px #3fe8ff33; }
+  .zoom iframe { position: absolute; width: 1536px; height: 960px; border: 0; transform-origin: 0 0; }
+  .zoom .lbl { position: absolute; left: 22px; top: 16px; font: 700 26px monospace; letter-spacing: 6px; color: #3fe8ff;
+               background: #05070bcc; padding: 6px 14px; border-radius: 10px; }
+  .glass { position: absolute; left: 0; top: 600px; width: 1080px; height: 608px; overflow: hidden; }
+  .glass iframe { width: 1920px; height: 1080px; border: 0; transform: scale(.5625); transform-origin: 0 0; }
+  .gzoom { position: absolute; left: 40px; top: 1260px; width: 1000px; height: 560px; border-radius: 30px; overflow: hidden;
+           box-shadow: 0 0 0 3px #ff3fd055, 0 0 60px #ff3fd033; }
+  .gzoom iframe { position: absolute; width: 1920px; height: 1080px; border: 0; left: -460px; top: -10px; transform-origin: 0 0; }
+  .bt { position: absolute; left: 0; top: 640px; width: 1080px; height: 1100px; overflow: hidden; }
+  .bt iframe { position: absolute; width: 1536px; height: 960px; border: 0; transform: scale(1.2); transform-origin: 0 0;
+               left: -268px; top: -190px; }
+  #end { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #end img { width: 300px; height: 300px; border-radius: 60px; box-shadow: 0 0 80px #3fe8ff66; }
+  #end .t { margin-top: 60px; font: 900 96px/1 monospace; letter-spacing: 6px; color: #39ff88; text-shadow: 0 0 40px #39ff8888; }
+  #end .s { margin-top: 40px; font-size: 46px; font-weight: 700; }
+  #end .u { margin-top: 30px; font: 700 36px monospace; color: #3fe8ff; }
+  #end .c { margin-top: 70px; font-size: 32px; color: #9aa; }
+
+  #sTitle .bg { position: absolute; inset: 560px 30px 70px; border-radius: 46px; overflow: hidden; filter: blur(6px) brightness(.5); }
+  #sTitle .bg iframe { width: 1536px; height: 960px; border: 0; transform: scale(.65104); transform-origin: 0 0; }
+  .flash { position: absolute; inset: 0; background: #ff2a2a; opacity: 0; pointer-events: none; z-index: 9; }
+  .flash.go { animation: fl .9s ease-out 2; }
+  @keyframes fl { 0% { opacity: .45; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="cap"></div>
+
+<div class="scene" id="sTitle"><div class="bg"><iframe data-src="/"></iframe></div></div>
+
+<div class="scene" id="sApp">
+  <div class="dev"><div class="scr"><iframe data-src="/"></iframe></div></div>
+  <div class="zoom"><iframe id="zr" data-src="/"></iframe><div class="lbl" id="zl">RADAR</div></div>
+</div>
+
+<div class="scene" id="sGlass">
+  <div class="glass"><iframe data-src="GLASS"></iframe></div>
+  <div class="gzoom"><iframe data-src="GLASS"></iframe></div>
+</div>
+
+<div class="scene" id="sBt"><div class="bt"><iframe id="btf" data-src="/#bluetooth-1"></iframe></div></div>
+
+<div class="scene" id="sEnd"><div id="end">
+  <img src="/icon.svg" alt="">
+  <div class="t">HUMAN SENSE<br>SUPER</div>
+  <div class="s">Open source · link in description</div>
+  <div class="u" id="ghu">github.com/…/human-sense-super</div>
+  <div class="c">made by Whobeefpv &amp; Claude</div>
+</div></div>
+<div class="flash" id="flash"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const gh = new URLSearchParams(location.search).get('gh');
+if (gh) $('ghu').textContent = `github.com/${gh}/human-sense-super`;
+// zoom the second app copy onto its radar card (x 20-597, y 398-873 in the 1536x960 page)
+const ZS = 1.6, zr = $('zr'); zr.style.transform = 'scale(' + ZS + ')'; zr.style.left = (500 - 309 * ZS) + 'px'; zr.style.top = (300 - 645 * ZS) + 'px';
+
+// [start s, scene, line 1, line 2, zoom label]
+const CUES = [
+  [0,    'sTitle', 'I turned my handheld into a <span class="hl">PEOPLE RADAR</span>', 'no special sensors needed'],
+  [3.5,  'sApp',   'It feels people moving through <span class="hl">Wi-Fi</span>', 'just from how the signal ripples', 'WI-FI RADAR'],
+  [9,    'sApp',   '...and shows <span class="pk">where</span> they are', 'front · behind · left · right', 'WI-FI RADAR'],
+  [14.5, 'sApp',   'A tiny camera + AI <span class="gr">counts everyone</span>', 'each person gets a figure', 'CAMERA AI'],
+  [24.5, 'sApp',   'Someone <span class="hl">lies down</span>...', '...so does their figure', 'POSTURE'],
+  [34.5, 'sApp',   'Someone <span class="rd">FALLS</span>', 'and doesn\'t get up...', 'FALL WATCH'],
+  [36.0, 'sApp',   '<span class="rd">FALL DETECTED</span>', 'alarm + alert to your phone', 'FALL WATCH'],
+  [41,   'sGlass', 'Now put on <span class="pk">AR glasses</span>', 'alerts float at the edges · the middle stays clear'],
+  [46,   'sGlass', 'Your view stays <span class="gr">clear</span>', 'it only lights up when it matters'],
+  [50,   'sBt',    'Lost something? <span class="hl">Find any Bluetooth device</span>', 'warmer / colder arrow + distance'],
+  [55,   'sEnd',   '', ''],
+];
+const END = 59;
+let cur = -1, t0 = null;
+
+function show(i) {
+  const [, scene, l1, l2, zl] = CUES[i];
+  document.querySelectorAll('.scene').forEach(s => s.classList.toggle('on', s.id === scene));
+  $('cap').innerHTML = l1 ? `<div class="l1">${l1}</div><div class="l2">${l2}</div>` : '';
+  $('cap').classList.remove('pop'); void $('cap').offsetWidth; $('cap').classList.add('pop');
+  if (zl) $('zl').textContent = zl;
+  if (CUES[i][0] === 36.0) { $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go'); }
+}
+
+// Chrome allows only 6 connections per host and every app copy keeps a live stream open, so a scene's
+// copies load 2.5 s before it plays and are unloaded after. The glasses use the other host name (own pool).
+const GLASS = (location.hostname === 'localhost' ? 'http://127.0.0.1:' : 'http://localhost:') + location.port + '/demo/glasses.html';
+const SPANS = {};
+CUES.forEach(([t, sc], i) => { const end = i + 1 < CUES.length ? CUES[i + 1][0] : END;
+  SPANS[sc] = SPANS[sc] ? [Math.min(SPANS[sc][0], t), Math.max(SPANS[sc][1], end)] : [t, end]; });
+function loadScenes(t) {
+  for (const [sc, [a, b]] of Object.entries(SPANS)) {
+    const want = t >= a - 2.5 && t < b + 0.6;
+    document.querySelectorAll('#' + sc + ' iframe').forEach(f => {
+      const loaded = f.dataset.on === '1';
+      if (want && !loaded) { f.dataset.on = '1'; f.src = f.dataset.src === 'GLASS' ? GLASS : f.dataset.src; }
+      if (!want && loaded) { f.dataset.on = '0'; f.src = 'about:blank'; }
+    });
+  }
+}
+
+function tick() {
+  loadScenes(t0 === null ? 0 : (performance.now() - t0) / 1000);
+  if (t0 !== null) {
+    const t = (performance.now() - t0) / 1000;
+    let i = 0; while (i + 1 < CUES.length && CUES[i + 1][0] <= t) i++;
+    if (i !== cur) { cur = i; show(i); }
+    window.SHORT_T = t; window.SHORT_DONE = t >= END;
+  }
+  requestAnimationFrame(tick);
+}
+// let every copy of the app load, then restart the demo scene and the clock together
+setTimeout(async () => { await fetch('/demo/restart', { method: 'POST' }); t0 = performance.now(); }, 2500);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

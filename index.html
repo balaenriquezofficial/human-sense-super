@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Human Sense Super</title>
+<link rel="icon" href="/icon.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #05060a; --panel: rgba(12, 16, 24, 0.86); --line: #1d2a38;
+    --green: #39ff88; --pink: #ff3fd0; --cyan: #3fe8ff; --amber: #ffb43f;
+    --text: #d8f5e6; --dim: #6f8a80;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Noto Sans Mono", ui-monospace, monospace; overflow: hidden; user-select: none; }
+  #rain { position: fixed; inset: 0; opacity: 0.14; z-index: 0; }
+  main { position: relative; z-index: 1; height: 100%; display: grid; gap: 14px; padding: 16px 20px;
+    grid-template-rows: auto 1fr auto; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .word { font-size: 30px; font-weight: 800; letter-spacing: 6px; color: var(--green);
+    text-shadow: 2px 0 var(--pink), -2px 0 var(--cyan); }
+  .word small { font-size: 12px; letter-spacing: 3px; color: var(--dim); text-shadow: none; margin-left: 12px; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: var(--panel); padding: 6px 12px; border-radius: 999px;
+    font-size: 14px; color: var(--dim); cursor: pointer; }
+  .chip b { color: var(--text); font-weight: 600; }
+
+  /* ---------- Whobee FPV live tile ---------- */
+  #fpv { grid-area: fpv; padding: 0; background: #000; border-color: rgba(255,180,63,.45); }
+  #fpv:hover { border-color: var(--amber); }
+  #fpvCv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #fpv .top { position: absolute; left: 0; right: 0; top: 0; padding: 10px 14px; display: flex; justify-content: space-between;
+    align-items: center; background: linear-gradient(rgba(0,0,0,.75), transparent); font-size: 13px; letter-spacing: 3px; z-index: 1; }
+  #fpv .top b { color: var(--amber); }
+  #fpv .top i { font-style: normal; color: #6c8193; font-size: 11px; }
+  #fpv .bot { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 14px; font-size: 14px; letter-spacing: 2px;
+    background: linear-gradient(transparent, rgba(0,0,0,.8)); z-index: 1; }
+  #fpv .bot b { color: var(--green); }
+  #fpvOff { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: radial-gradient(ellipse at center, rgba(40,30,8,.5), #05060a 75%); text-align: center; }
+  #fpvOff img { width: 84px; height: 84px; filter: drop-shadow(0 0 14px rgba(255,180,63,.35)); }
+  #fpvOff .t { font-size: 20px; font-weight: 800; letter-spacing: 5px; color: var(--amber); }
+  #fpvOff .s { font-size: 13px; color: var(--dim); }
+
+  /* ---------- the boxes ---------- */
+  .grid { display: grid; gap: 14px; min-height: 0;
+    grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: auto auto 1fr 1fr;
+    grid-template-areas: "banner fpv people" "banner fpv defense" "radar clock timer" "radar calendar motion"; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px;
+    cursor: pointer; position: relative; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+    transition: border-color .15s, transform .1s; }
+  .box:hover { border-color: #2f4558; }
+  .box:active { transform: scale(0.99); }
+  .box .k { font-size: 13px; letter-spacing: 3px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; }
+  .box .k i { font-style: normal; font-size: 11px; letter-spacing: 1px; color: #3d5566; }
+  .box .big { font-size: 48px; font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .box .h { font-size: 14px; color: var(--dim); margin-top: 6px; }
+
+  #banner { grid-area: banner; flex-direction: row; align-items: center; justify-content: space-between;
+    border: 2px solid var(--green); padding: 18px 24px; }
+  #banner { flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 14px; }
+  #banner .big { font-size: 46px; letter-spacing: 6px; margin: 0; }
+  #banner .sub { font-size: 17px; color: var(--dim); margin-top: 8px; }
+  #banner .count { text-align: left; font-size: 13px; color: var(--dim); letter-spacing: 2px; }
+  #banner .count b { display: block; font-size: 38px; color: var(--text); letter-spacing: 0; }
+  #banner.clear { border-color: var(--green); } #banner.clear .big { color: var(--green); }
+  #banner.presence { border-color: var(--pink); animation: pulse 0.8s infinite alternate; }
+  #banner.presence .big { color: var(--pink); }
+  #banner.learning { border-color: var(--cyan); } #banner.learning .big { color: var(--cyan); }
+  #banner.warn { border-color: var(--amber); } #banner.warn .big { color: var(--amber); }
+  @keyframes pulse { from { box-shadow: 0 0 18px rgba(255,63,208,.3); } to { box-shadow: 0 0 60px rgba(255,63,208,.7); } }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 10px; width: 420px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width .2s linear; }
+
+  #people { grid-area: people; border-color: rgba(63,232,255,.45); }
+  #people .big { color: var(--cyan); font-size: 64px; }
+
+  #radarBox { grid-area: radar; padding: 12px 14px; }
+  #radarBox canvas { flex: 1; width: 100%; min-height: 0; }
+  #radarBox.full { position: fixed; inset: 0; z-index: 8; border-radius: 0; background: rgba(5,6,10,.97); }
+
+  #clock { grid-area: clock; }
+  #clock, #timer { justify-content: space-between; }
+  #clock .big { font-size: clamp(58px, 7.5vw, 130px); letter-spacing: 2px; }
+  #clock .sec { font-size: clamp(22px, 2.2vw, 40px); color: var(--dim); }
+  #clock .h { font-size: 18px; }
+
+  #timer { grid-area: timer; }
+  #timer .big { color: var(--green); font-size: clamp(58px, 7.5vw, 130px); }
+  #timer .h { font-size: 18px; }
+  #timer.ringing { border-color: var(--pink); animation: pulse 0.5s infinite alternate; }
+  #timer.ringing .big { color: var(--pink); }
+  .tbar { height: 8px; background: var(--line); border-radius: 4px; margin-top: 12px; overflow: hidden; }
+  .tbar i { display: block; height: 100%; width: 0; background: var(--green); }
+
+  #calendar { grid-area: calendar; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; font-size: 13px; text-align: center; flex: 1; align-content: start; }
+  .cal span { padding: 4px 0; border-radius: 6px; color: var(--text); }
+  .cal .dow { color: var(--dim); font-size: 11px; }
+  .cal .other { color: #2c3a44; }
+  .cal .today { background: var(--green); color: #05060a; font-weight: 800; }
+
+  #defense { grid-area: defense; }
+  #defense .big { font-size: 30px; }
+  #defense.alert { border-color: var(--pink); animation: pulse 0.9s infinite alternate; }
+  #defense.alert .big { color: var(--pink); }
+  #defense.clear { border-color: rgba(57,255,136,.45); }
+  .badge { display: inline-block; font-size: 11px; letter-spacing: 1px; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid var(--line); margin: 2px 4px 2px 0; color: var(--dim); }
+  .badge.hit { border-color: var(--pink); color: var(--pink); }
+  #motion { grid-area: motion; }
+  #motion canvas { width: 100%; flex: 1; min-height: 60px; margin-top: 10px; }
+  .lvl { height: 12px; background: var(--line); border-radius: 6px; margin-top: 10px; position: relative; overflow: visible; }
+  .lvl i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--green); transition: width .15s; }
+  .lvl u { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--pink); border-radius: 2px; left: 60%; }
+
+  .dock { display: flex; gap: 12px; }
+  button { font: inherit; font-size: 18px; font-weight: 700; letter-spacing: 3px; padding: 14px 10px;
+    border-radius: 14px; border: 2px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; flex: 1; }
+  button:active { transform: scale(0.97); }
+  button.accent { border-color: var(--green); color: var(--green); }
+  button.pink { border-color: var(--pink); color: var(--pink); }
+  button.cyan { border-color: var(--cyan); color: var(--cyan); }
+
+  /* ---------- popups ---------- */
+  .modal { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+    background: rgba(3,4,8,.78); backdrop-filter: blur(3px); }
+  .modal.open { display: flex; }
+  .sheet { width: min(860px, 94vw); max-height: 88vh; overflow: auto; background: #0b1018; border: 1px solid #2a3b4c;
+    border-radius: 20px; padding: 22px 26px; box-shadow: 0 20px 80px rgba(0,0,0,.6); }
+  .sheet h2 { margin: 0 0 16px; font-size: 22px; letter-spacing: 5px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+  .sheet h2 button { flex: none; font-size: 15px; padding: 8px 14px; letter-spacing: 2px; }
+  .item.fall span { color: #ff3b3b; font-weight: 700; }
+  /* ---------- bluetooth table + finder ---------- */
+  #mBt .sheet { width: min(1100px, 97vw); max-height: 94vh; }
+  .bt-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bt-tbl th { text-align: left; color: var(--dim); font-weight: 400; letter-spacing: 2px; font-size: 11px; padding: 6px 8px;
+    border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #0b1018; }
+  .bt-tbl td { padding: 9px 8px; border-bottom: 1px solid #142030; vertical-align: middle; }
+  .bt-tbl tr.dev:hover td { background: rgba(63,232,255,.05); }
+  .bt-name { color: var(--cyan); cursor: pointer; font-weight: 700; text-decoration: underline dotted rgba(63,232,255,.5); }
+  .bt-name:hover { color: #fff; }
+  .bt-sub { color: var(--dim); font-size: 11px; margin-top: 2px; }
+  .bt-sig { display: inline-block; width: 70px; height: 6px; background: var(--line); border-radius: 3px; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+  .bt-sig i { display: block; height: 100%; background: var(--green); }
+  .tag { display: inline-block; font-size: 10px; letter-spacing: 1px; padding: 1px 6px; border-radius: 6px; margin-left: 6px;
+    border: 1px solid var(--line); color: var(--dim); vertical-align: middle; }
+  .tag.warn { border-color: var(--pink); color: var(--pink); }
+  .tag.mine { border-color: var(--green); color: var(--green); }
+  .bt-up { color: var(--green); } .bt-down { color: var(--pink); }
+  .bt-find { display: grid; grid-template-columns: minmax(260px, 1fr) 1.2fr; gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .bt-find { grid-template-columns: 1fr; } }
+  #btArrow { width: 100%; aspect-ratio: 1; max-height: 52vh; display: block; }
+  #btHist { width: 100%; height: 110px; display: block; margin-top: 8px; }
+  .bt-info { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; font-size: 13px; }
+  .bt-info b { color: var(--dim); font-weight: 400; letter-spacing: 1px; font-size: 11px; padding-top: 2px; }
+  /* ---------- live camera ---------- */
+  #mLive .sheet { width: min(1180px, 97vw); max-height: 96vh; padding: 16px 20px; }
+  .live { position: relative; width: 100%; aspect-ratio: 4/3; max-height: calc(96vh - 130px); margin: 0 auto;
+    background: #000; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; }
+  .live img, .live canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .live .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #6c8193; font-size: 18px; letter-spacing: 2px; text-align: center; padding: 20px; }
+  .live .rec { position: absolute; top: 10px; left: 12px; font-size: 13px; letter-spacing: 3px; color: var(--pink);
+    background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 8px; }
+  .ledRow { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+  .ledRow span { font-size: 14px; letter-spacing: 3px; color: var(--amber); white-space: nowrap; }
+  .ledRow input { flex: 1; accent-color: #ffcf3f; height: 28px; }
+  .sigBar { flex: 1; height: 12px; background: #0d1520; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .sigBar i { display: block; height: 100%; width: 0; transition: width .5s, background .5s; }
+  .ledRow b { width: 56px; text-align: right; color: var(--amber); font-size: 18px; }
+  .pwrStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pwrStats div { background: #0d1520; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .pwrStats span { display: block; font-size: 12px; letter-spacing: 3px; color: var(--dim); }
+  .pwrStats b { font-size: 28px; color: var(--green); }
+  button.sel { border-color: var(--green); color: var(--green); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .row button { flex: 1 1 120px; }
+  .note { color: var(--dim); font-size: 14px; line-height: 1.5; margin: 8px 0; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: 12px; font-size: 16px; }
+  .item b { color: var(--dim); font-weight: 600; white-space: nowrap; }
+  .item.motion { border-left: 4px solid var(--pink); } .item.timer, .item.alarm { border-left: 4px solid var(--green); }
+  input[type=number], input[type=time] { font: inherit; font-size: 22px; padding: 10px 14px; border-radius: 12px;
+    border: 2px solid var(--line); background: #070b10; color: var(--text); width: 180px; color-scheme: dark; }
+  #mGraph { width: 100%; height: 260px; display: block; }
+  .bigcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 18px; }
+  .bigcal span { padding: 12px 0; border-radius: 10px; border: 1px solid transparent; }
+  .bigcal .dow { color: var(--dim); font-size: 13px; padding: 4px 0; }
+  .bigcal .other { color: #2c3a44; }
+  .bigcal .today { background: var(--green); color: #05060a; font-weight: 800; }
+
+  .overlay { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center;
+    flex-direction: column; text-align: center; }
+  #sleep { background: #000; color: #1e2a24; font-size: 18px; letter-spacing: 3px; }
+  #sleep.alert { color: var(--pink); }
+  #sneak { background: rgba(5, 6, 10, 0.95); gap: 18px; }
+  #sneak .title { font-size: 54px; font-weight: 800; letter-spacing: 10px; color: var(--pink); text-shadow: 2px 0 var(--cyan); }
+  #sneak .msg { font-size: 22px; color: var(--text); max-width: 900px; line-height: 1.5; padding: 0 16px; }
+  #sneak .timerTxt { font-size: 120px; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+  #sneak .timerTxt.caught { color: var(--pink); }
+  #sneak .row { width: min(700px, 92vw); }
+  #sneak .stats { color: var(--dim); font-size: 18px; }
+
+  .padfocus { outline: 3px solid var(--cyan) !important; outline-offset: 2px;
+    box-shadow: 0 0 0 1px #000, 0 0 22px rgba(63,232,255,.75) !important; }
+  .bt-name.padfocus { outline-offset: 4px; }
+
+  @media (max-width: 900px) {
+    html, body { overflow: auto; }
+    main { height: auto; padding: 12px; gap: 10px; }
+    header { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .word { font-size: 24px; letter-spacing: 4px; } .word small { display: block; margin: 4px 0 0; }
+    .grid { grid-template-columns: 1fr 1fr; grid-template-rows: none;
+      grid-template-areas: "banner banner" "fpv fpv" "people defense" "radar radar" "clock timer" "calendar motion"; }
+    #banner { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; }
+    #banner .big { font-size: 34px; letter-spacing: 4px; } #banner .count { text-align: left; }
+    .bar { width: 100%; }
+    #radarBox { height: 420px; }
+    .box .big, #clock .big, #timer .big { font-size: 34px; } #people .big { font-size: 44px; } #clock .sec { font-size: 16px; }
+    .box { padding: 12px; }
+    .dock { flex-wrap: wrap; } .dock button { font-size: 15px; padding: 12px 6px; }
+    #sneak .title { font-size: 40px; } #sneak .timerTxt { font-size: 80px; } #sneak .msg { font-size: 17px; }
+  }
+  /* small landscape handheld screens (Anbernic RG477V and similar, about 640x480 css px) */
+  @media (max-width: 900px) and (orientation: landscape) and (max-height: 620px) {
+    main { padding: 8px 10px; gap: 8px; }
+    header { flex-direction: row; align-items: center; gap: 8px; }
+    .word { font-size: 17px; letter-spacing: 3px; } .word small { font-size: 9px; letter-spacing: 2px; margin-top: 2px; }
+    .chip { font-size: 11px; padding: 3px 8px; }
+    .grid { grid-template-columns: 1.15fr 1fr 1fr; gap: 8px;
+      grid-template-areas: "banner banner people" "radar radar defense" "radar radar fpv" "clock timer motion" "calendar calendar calendar"; }
+    .box { padding: 8px 10px; border-radius: 12px; }
+    .box .k { font-size: 10px; letter-spacing: 2px; } .box .k i { font-size: 9px; }
+    .box .h { font-size: 11px; margin-top: 3px; }
+    .box .big, #clock .big, #timer .big { font-size: 24px; } #clock .sec { font-size: 12px; } #clock .h, #timer .h { font-size: 11px; }
+    #banner { padding: 8px 12px; gap: 6px !important; }
+    #banner .big { font-size: 24px; letter-spacing: 4px; } #banner .sub { font-size: 12px; margin-top: 3px; }
+    #banner .count { font-size: 10px; letter-spacing: 1px; } #banner .count b { display: inline; font-size: 18px; margin: 0 8px; }
+    #people .big { font-size: 30px; } #defense .big { font-size: 18px; }
+    #radarBox { height: 250px; }
+    #fpv { min-height: 104px; } #fpvOff { gap: 4px; } #fpvOff img { width: 40px; height: 40px; }
+    #fpvOff .t { font-size: 13px; letter-spacing: 3px; } #fpvOff .s { font-size: 10px; padding: 0 6px; }
+    .cal { font-size: 11px; } #motion canvas { min-height: 36px; }
+    .dock { flex-wrap: nowrap; gap: 5px; } .dock button { font-size: 11px; letter-spacing: 1px; padding: 9px 3px; }
+    .sheet { max-height: 96vh; padding: 12px 14px; }
+    .sheet h2 { font-size: 15px; }
+  }
+  html.native #fpv .top { display: none; }
+</style>
+<style id="dbStyle">
+  /* ---------- "dragon" theme (optional; Settings > THEME switches between it and neon) ---------- */
+  html.theme-dragon body { background:
+      radial-gradient(ellipse 80% 45% at 50% 115%, rgba(255,120,20,.30), transparent 70%),
+      radial-gradient(ellipse 70% 40% at 50% -15%, rgba(40,90,255,.28), transparent 70%), #050a1e; }
+  html.theme-dragon #rain { opacity: .5; }
+  html.theme-dragon .word { font-family: "Noto Sans", "DejaVu Sans", sans-serif; font-style: italic; font-weight: 900; letter-spacing: 2px;
+    display: flex; align-items: center; gap: 12px; color: #ffc23a; text-shadow: 0 2px 0 #b84300, 0 4px 0 #1b2a7a, 0 0 18px rgba(255,150,30,.55); }
+  html.theme-dragon .word::before { content: ''; flex: none; width: 1.15em; height: 1.15em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g' cx='38%25' cy='32%25' r='70%25'%3E%3Cstop offset='0' stop-color='%23fff6c8'/%3E%3Cstop offset='.25' stop-color='%23ffc04a'/%3E%3Cstop offset='.75' stop-color='%23ff7a00'/%3E%3Cstop offset='1' stop-color='%23b84300'/%3E%3C/radialGradient%3E%3Cpath id='s' d='M0-9 2.6-3.1 9-2.8 4 1.1 5.6 7 0 3.4-5.6 7-4 1.1-9-2.8-2.6-3.1z' fill='%23d9161c'/%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='47' fill='url%28%23g%29'/%3E%3Cuse href='%23s' x='37' y='38'/%3E%3Cuse href='%23s' x='63' y='38'/%3E%3Cuse href='%23s' x='37' y='63'/%3E%3Cuse href='%23s' x='63' y='63'/%3E%3Cellipse cx='36' cy='26' rx='14' ry='7' fill='%23fff' opacity='.55'/%3E%3C/svg%3E") center / contain no-repeat;
+    filter: drop-shadow(0 0 10px rgba(255,140,0,.6)); animation: dbspin 9s ease-in-out infinite; }
+  @keyframes dbspin { 50% { transform: rotate(14deg) scale(1.06); } }
+  html.theme-dragon .word small { font-family: "Noto Sans Mono", monospace; font-style: normal; font-weight: 700; color: #8fa6ff; text-shadow: none; }
+  html.theme-dragon .box { border-radius: 18px; border-color: rgba(255,150,40,.24);
+    background: linear-gradient(160deg, rgba(22,34,92,.9), rgba(8,12,38,.92)); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+  html.theme-dragon .box:hover { border-color: rgba(255,176,32,.6); }
+  html.theme-dragon .box .k { color: #ffcf7a; }
+  html.theme-dragon .box .k i { color: #6f7bb0; }
+  html.theme-dragon .big, html.theme-dragon #banner .big { font-style: italic; }
+  html.theme-dragon #banner .big { text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 22px currentColor; }
+  html.theme-dragon #banner.presence { box-shadow: 0 0 40px rgba(255,70,20,.55), inset 0 0 40px rgba(255,90,20,.25); }
+  html.theme-dragon #banner .count b { display: inline-flex; width: 1.55em; height: 1.55em; border-radius: 50%; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 35% 30%, #fff6c8 0 7%, #ffc04a 26%, #ff7a00 72%, #b84300); color: #c4161c; font-style: normal;
+    box-shadow: 0 0 18px rgba(255,140,0,.55); text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+  html.theme-dragon button { border-radius: 14px; font-style: italic; }
+  html.theme-dragon .dock button { background: linear-gradient(180deg, rgba(30,46,120,.9), rgba(10,16,48,.95)); }
+  html.theme-dragon .sheet { border-color: rgba(255,150,40,.35); background: linear-gradient(170deg, #0f1a4a, #070b24); }
+  html.theme-dragon .sheet h2 { color: #ffc23a; font-style: italic; }
+  html.theme-dragon .cal .today { background: #ff8a1c; color: #1b0d00; }
+  html.theme-dragon .padfocus { outline-color: #ffc23a !important; box-shadow: 0 0 0 1px #000, 0 0 22px rgba(255,176,32,.8) !important; }
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<main>
+  <header>
+    <div class="word">HUMAN SENSE SUPER<small id="devName">WIFI MOTION // LEGION GO S</small></div>
+    <div class="chips">
+      <span class="chip" id="chipCam" style="display:none">CAMERA <b id="cCam">-</b></span>
+      <span class="chip" id="chipHud" style="display:none;border-color:var(--cyan)"><b style="color:var(--cyan)">👓 HUD ON GLASSES</b></span>
+      <span class="chip" id="chipSig">SIGNAL <b id="cSig">-</b></span>
+      <span class="chip" id="chipPhone" style="display:none">PHONE <b id="cPhone">-</b></span>
+    </div>
+  </header>
+
+  <section class="grid">
+    <div class="box" id="banner">
+      <div>
+        <div class="big" id="bBig">CONNECTING</div>
+        <div class="sub" id="bSub">Starting the sensor...</div>
+        <div class="bar" id="calBar" style="display:none"><i id="calFill"></i></div>
+      </div>
+      <div class="count">DETECTIONS TODAY<b id="events">0</b><span style="color:#3d5566">TAP FOR LOG</span></div>
+    </div>
+
+    <div class="box" id="fpv">
+      <canvas id="fpvCv" width="720" height="484"></canvas>
+      <div class="top"><b>WHOBEE FPV</b><i>TAP TO OPEN</i></div>
+      <div class="bot" id="fpvInfo"></div>
+      <div id="fpvOff"><img src="/whobee.svg" alt=""><div class="t">WHOBEE FPV</div><div class="s" id="fpvOffS">Tap to open the FPV receiver</div></div>
+    </div>
+
+    <div class="box" id="people">
+      <div class="k">PEOPLE NEARBY <i>TAP FOR LIST</i></div>
+      <div class="big" id="pBig">-</div>
+      <div class="h" id="pSub">scanning bluetooth...</div>
+    </div>
+
+    <div class="box clear" id="defense">
+      <div class="k">DEFENSE SCAN <i>TAP FOR DETAIL</i></div>
+      <div class="big" id="dBig">SCANNING</div>
+      <div class="h" id="dSub">watching for trackers, cameras & jamming</div>
+    </div>
+
+    <div class="box" id="radarBox">
+      <div class="k">FPV RADAR <i id="radarHint">TAP TO EXPAND</i></div>
+      <canvas id="radar"></canvas>
+    </div>
+
+    <div class="box" id="clock">
+      <div class="k">TIME <i>TAP FOR ALARM</i></div>
+      <div class="big"><span id="clkHM">--:--</span><span class="sec" id="clkS"></span></div>
+      <div><div class="h" id="clkDate">-</div><div class="h" id="clkAlarm" style="color:var(--amber)"></div></div>
+    </div>
+
+    <div class="box" id="timer">
+      <div class="k">TIMER <i id="timerHint">TAP TO SET</i></div>
+      <div class="big" id="tBig">--:--</div>
+      <div><div class="tbar"><i id="tFill"></i></div><div class="h" id="tSub">No timer running</div></div>
+    </div>
+
+    <div class="box" id="calendar">
+      <div class="k"><span id="calTitle">CALENDAR</span> <i>TAP TO OPEN</i></div>
+      <div class="cal" id="calGrid"></div>
+    </div>
+
+    <div class="box" id="motion">
+      <div class="k">MOTION <i>TAP TO TUNE</i></div>
+      <div class="lvl"><i id="lvlFill"></i><u id="lvlTrig"></u></div>
+      <canvas id="spark"></canvas>
+      <div class="h" id="mSub">-</div>
+    </div>
+  </section>
+
+  <section class="dock">
+    <button class="pink" id="btnSneak">SNEAK</button>
+    <button id="btnSound">SOUND: OFF</button>
+    <button class="accent" id="btnLive">CAMERA</button>
+    <button class="cyan" id="btnBt">BLUETOOTH</button>
+    <button class="accent" id="btnCams" style="display:none">CAMS</button>
+    <button id="btnSleep">SLEEP</button>
+    <button id="btnPower" style="display:none">POWER</button>
+    <button class="cyan" id="btnSettings">SETTINGS</button>
+  </section>
+</main>
+
+<!-- popups -->
+<div class="modal" id="mLog"><div class="sheet">
+  <h2>DETECTION LOG <button data-close>CLOSE</button></h2>
+  <div class="list" id="logList"></div>
+</div></div>
+
+<div class="modal" id="mLive"><div class="sheet">
+  <h2>LIVE CAMERA <button data-close>CLOSE</button></h2>
+  <div class="live" id="liveBox">
+    <img id="liveImg" alt="Live camera view">
+    <canvas id="liveBoxes"></canvas>
+    <div class="msg" id="liveMsg">CONNECTING TO CAMERA...</div>
+    <div class="rec" id="liveRec" style="display:none">● LIVE</div>
+  </div>
+  <div class="ledRow" id="sigRow" style="display:none">
+    <span>📶 SIGNAL</span>
+    <div class="sigBar"><i id="sigFill"></i></div>
+    <b id="sigVal" style="width:auto;min-width:150px">--</b>
+  </div>
+  <div class="ledRow">
+    <span>💡 LIGHT</span>
+    <input type="range" id="ledSlider" min="0" max="100" step="1" value="0">
+    <b id="ledVal">OFF</b>
+  </div>
+  <div class="note" id="liveNote" style="margin-top:10px">People the camera sees are boxed in pink. The video goes straight from the camera to this device and isn't saved.</div>
+</div></div>
+
+<div class="modal" id="mPeople"><div class="sheet">
+  <h2>PEOPLE <button data-close>CLOSE</button></h2>
+  <div id="camView" style="display:none">
+    <img id="camImg" alt="Camera view" style="width:100%;border-radius:12px;border:1px solid var(--line);background:#000;aspect-ratio:4/3;object-fit:contain">
+    <div class="note" id="camNote">People the ESP32 camera can see are boxed in pink. This picture stays on this device.</div>
+  </div>
+  <h2 style="font-size:16px;margin-top:14px">NEARBY GADGETS</h2>
+  <div class="note" id="pNote">Phones, watches and earbuds picked up over Bluetooth. Your own paired devices aren't counted. Distances are rough.</div>
+  <div class="list" id="devList"></div>
+</div></div>
+
+<div class="modal" id="mBt"><div class="sheet">
+  <div id="btListView">
+    <h2>BLUETOOTH NEARBY <button data-close>CLOSE</button></h2>
+    <div class="note" id="btNote">Every Bluetooth device <span class="devWord">this Legion Go S</span> can hear. Tap a name for details and the finder. Distances are rough estimates from signal strength.</div>
+    <table class="bt-tbl"><thead><tr><th>DEVICE</th><th>TYPE</th><th>SIGNAL</th><th>DISTANCE</th><th>MOVING</th></tr></thead>
+      <tbody id="btRows"></tbody></table>
+  </div>
+  <div id="btDetailView" style="display:none">
+    <h2><span id="btTitle">DEVICE</span> <span><button id="btBack">&larr; BACK</button> <button data-close>CLOSE</button></span></h2>
+    <div class="bt-find">
+      <div><canvas id="btArrow"></canvas></div>
+      <div>
+        <div class="bt-info" id="btInfo"></div>
+        <canvas id="btHist"></canvas>
+        <div class="note" style="margin-top:6px">Signal over the last minute (higher = closer).</div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:12px">How to find it: walk a few steps in one direction and watch the arrow. Green and pointing ahead means you're getting closer, so keep going. Pink and pointing back means you're moving away, so turn around. Bluetooth alone can't tell which way a device is, only how strong its signal is, so the arrow works like "warmer / colder". Tip: hold the Legion Go S against your chest and turn slowly. The signal drops when your body is between you and the device.</div>
+  </div>
+</div></div>
+
+<div class="modal" id="mClock"><div class="sheet">
+  <h2>ALARM <button data-close>CLOSE</button></h2>
+  <div class="note">Rings here and pings your phone, even with the window closed (background mode).</div>
+  <div class="row" style="align-items:center"><input type="time" id="alarmTime"><button class="accent" id="alarmSet">SET ALARM</button><button id="alarmCancel">CANCEL ALARM</button></div>
+  <div class="note" id="alarmNow"></div>
+</div></div>
+
+<div class="modal" id="mTimer"><div class="sheet">
+  <h2>TIMER <button data-close>CLOSE</button></h2>
+  <div class="row" id="presets"></div>
+  <div class="row" style="align-items:center"><input type="number" id="tMin" min="1" max="1440" value="12"><span class="note">minutes</span>
+    <button class="accent" id="tStart">START</button><button id="tCancel">CANCEL</button></div>
+  <div class="note">When it ends it rings here and pings your phone.</div>
+</div></div>
+
+<div class="modal" id="mCal"><div class="sheet">
+  <h2><span id="bigCalTitle">CALENDAR</span> <button data-close>CLOSE</button></h2>
+  <div class="row"><button id="calPrev">◀ PREV</button><button id="calToday">TODAY</button><button id="calNext">NEXT ▶</button></div>
+  <div class="bigcal" id="bigCal"></div>
+  <div class="row"><button class="cyan" id="calOpen">OPEN GOOGLE CALENDAR</button></div>
+</div></div>
+
+<div class="modal" id="mMotion"><div class="sheet">
+  <h2>MOTION <button data-close>CLOSE</button></h2>
+  <canvas id="mGraph"></canvas>
+  <div class="note" id="mStats"></div>
+  <div class="row"><button class="accent" id="btnRecal">RECAL ROOM</button><button id="btnSens">SENS: MED</button></div>
+  <div class="note">RECAL: stay still or leave the room for 15 s. SENS: higher catches more (and farther) movement, with more false alarms.</div>
+</div></div>
+
+<div class="modal" id="mDefense"><div class="sheet">
+  <h2>DEFENSE SCAN <button data-close>CLOSE</button></h2>
+  <div class="note">Passive only. Human Sense Super just listens for signals nearby devices already broadcast. It never transmits, attacks, or connects to anything.</div>
+  <div class="list" id="dJam"></div>
+  <h2 style="font-size:16px;margin:16px 0 8px">TRACKERS FOLLOWING YOU</h2>
+  <div class="list" id="dFollow"></div>
+  <h2 style="font-size:16px;margin:16px 0 8px">NEARBY TRACKERS</h2>
+  <div class="list" id="dTrackers"></div>
+  <h2 style="font-size:16px;margin:16px 0 8px">POSSIBLE CAMERAS</h2>
+  <div class="list" id="dCameras"></div>
+</div></div>
+
+<div class="modal" id="mPower"><div class="sheet">
+  <h2>CPU POWER <button data-close>CLOSE</button></h2>
+  <div class="pwrStats">
+    <div><span>CPU TEMP</span><b id="pwTemp">--</b></div>
+    <div><span>CPU SPEED</span><b id="pwMhz">--</b></div>
+    <div><span>POWER LIMIT</span><b id="pwTdp">--</b></div>
+  </div>
+  <h2 style="font-size:16px;margin:16px 0 8px">MODE</h2>
+  <div class="row">
+    <button data-prof="low-power">ECO</button>
+    <button data-prof="balanced">BALANCED</button>
+    <button data-prof="performance">PERFORMANCE</button>
+    <button data-prof="custom">CUSTOM</button>
+  </div>
+  <div class="note">ECO: coolest and longest battery. BALANCED: everyday use. PERFORMANCE: games. CUSTOM: set the power limit yourself below.</div>
+  <h2 style="font-size:16px;margin:16px 0 8px">POWER LIMIT (CUSTOM) <span id="pwTdpVal" style="color:var(--amber)"></span></h2>
+  <input type="range" id="pwSlider" min="5" max="40" step="1" value="15" style="width:100%;accent-color:#39ff88;height:28px">
+  <div class="row">
+    <button data-tdp="8">8 W</button><button data-tdp="15">15 W</button><button data-tdp="25">25 W</button><button data-tdp="40">40 W MAX</button>
+  </div>
+  <div class="note">Lower = cooler, quieter and longer battery. 8–15 W is plenty for the desktop and Human Sense; games may want 25 W or more.</div>
+  <h2 style="font-size:16px;margin:16px 0 8px">CPU BOOST</h2>
+  <div class="row"><button id="pwBoost">BOOST: ON</button></div>
+  <div class="note">Boost lets the CPU briefly run faster than its base speed. Off runs cooler. Steam's game mode may change these settings when you switch to it.</div>
+</div></div>
+
+<div class="modal" id="mCams"><div class="sheet">
+  <h2>OTHER CAMERAS <button data-close>CLOSE</button></h2>
+  <div class="row"><button class="accent" id="btnAnnke">ANNKE SIGHT</button><button class="cyan" id="btnAlfred">ALFRED CAM</button></div>
+  <div class="row"><button id="btnCamsPause">PAUSE MY CAMERA WHILE WATCHING: OFF</button></div>
+  <div class="note" id="camsNote">Opens the app in its own window (Android, through Waydroid). The first open can take about 30 seconds. These cameras only stream through their own apps, so Human Sense can't run its people detection on them.</div>
+</div></div>
+
+<div class="modal" id="mSettings"><div class="sheet">
+  <h2>SETTINGS <button data-close>CLOSE</button></h2>
+  <div class="row"><button id="btnRouter">ROUTER: FRONT</button><button id="btnSwap">SWAP L/R</button></div>
+  <div class="row"><button id="btnCamPause" title="Stops camera detection for 30 minutes to free up the processor (e.g. while watching ANNKE)">CAMERA: ON</button></div>
+  <div class="note">ROUTER: where your router is compared to you, for FRONT/BEHIND. SWAP L/R if the person shows on the wrong side.</div>
+  <div class="row"><button class="accent" id="btnTheme">THEME: DRAGON BALL</button></div>
+  <div class="row" id="glassesRow"><button class="cyan" id="btnHud">GLASSES HUD: ON</button><button id="btnHudPrev">PREVIEW HUD</button></div>
+  <div class="row" id="desktopOnly"><button id="btnAlert">PHONE ALERT: OFF</button><button id="btnBg">BACKGROUND: OFF</button></div>
+  <div class="note">PHONE ALERT: notify your phone through KDE Connect. BACKGROUND: keep sensing with the window closed and start with the Legion Go S.</div>
+  <div class="note" style="margin-top:18px;text-align:center;letter-spacing:2px;color:var(--cyan)">HUMAN SENSE SUPER · MADE BY WHOBEEFPV &amp; CLAUDE FOR LEGION GO S AND ANDROID</div>
+</div></div>
+
+<div class="overlay" id="sleep"><div id="sleepTxt">SENSING... TAP TO WAKE</div></div>
+
+<div class="overlay" id="sneak">
+  <div class="title">SNEAK</div>
+  <div class="msg" id="snMsg">Cross the room between the Legion Go and your router without tripping the sensor.<br>
+    Press START, put it down, and move. Get past before the clock hits zero.</div>
+  <div class="timerTxt" id="snTimer"></div>
+  <div class="row">
+    <button class="accent" id="snStart">START</button>
+    <button id="snLen">TIME: 15 S</button>
+    <button id="snExit">EXIT</button>
+  </div>
+  <div class="stats" id="snStats"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let S = null;
+const NATIVE = window.HumanSenseNative;   // set inside the Android app
+// ---------- theme: neon (default) or dragon ----------
+const THEME = localStorage.getItem('hs_theme') || 'neon', DB = THEME === 'dragon';
+if (DB) {
+  document.documentElement.classList.add('theme-dragon');
+  // neon -> Dragon Ball colors, applied to the CSS, inline styles and everything drawn on canvases
+  const HEX = [['#39ff88', '#ffb020'], ['#3fe8ff', '#5aa9ff'], ['#ff3fd0', '#ff4a2a'], ['#ffb43f', '#ffe14d'], ['#05060a', '#050a1e'],
+    ['#1d2a38', '#26335e'], ['#6f8a80', '#9099c0'], ['#d8f5e6', '#fff4e2'], ['#e6fff2', '#fff4e2'], ['#3d5566', '#5a6390'],
+    ['#0b1018', '#0a1230'], ['#4d6070', '#5a6390'], ['#2f4558', '#3a4a8a']];
+  const RGB = [['57,255,136', '255,176,32'], ['63,232,255', '90,169,255'], ['255,63,208', '255,74,42'], ['255,180,63', '255,225,77'],
+    ['12,16,24', '14,22,58'], ['5,6,10', '5,10,30']].map(([a, b]) => [new RegExp('(rgba?\\(\\s*)' + a.replace(/,/g, '\\s*,\\s*') + '(?=\\s*[,)])', 'g'), b]);
+  const HEXRE = HEX.map(([a, b]) => [new RegExp(a, 'gi'), b]);
+  const cache = new Map();
+  const tc = v => { if (typeof v !== 'string' || !(v.includes('#') || v.includes('rgb'))) return v;
+    const hit = cache.get(v); if (hit !== undefined) return hit;
+    let o = v; for (const [re, b] of HEXRE) o = o.replace(re, b); for (const [re, b] of RGB) o = o.replace(re, '$1' + b);
+    if (cache.size < 4000) cache.set(v, o); return o; };
+  window.themeColor = tc;
+  document.querySelectorAll('style').forEach(st => { if (st.id !== 'dbStyle') st.textContent = tc(st.textContent); });
+  document.querySelectorAll('[style]').forEach(e => e.setAttribute('style', tc(e.getAttribute('style'))));
+  for (const prop of ['fillStyle', 'strokeStyle', 'shadowColor']) {
+    const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, prop);
+    Object.defineProperty(CanvasRenderingContext2D.prototype, prop, { get: d.get, set(v) { d.set.call(this, tc(v)); }, configurable: true });
+  }
+  const acs = CanvasGradient.prototype.addColorStop;
+  CanvasGradient.prototype.addColorStop = function (o, c) { return acs.call(this, o, tc(c)); };
+  const relabel = (sel, txt) => { const el = document.querySelector(sel); if (el && el.firstChild) el.firstChild.textContent = txt; };
+  relabel('#radarBox .k', 'DRAGON RADAR '); relabel('#motion .k', 'KI SENSE '); relabel('#people .k', 'FIGHTERS NEARBY ');
+}
+const stateName = st => !DB ? (st === 'LEARNING' ? 'LEARNING ROOM' : st)
+  : ({ CLEAR: 'ALL CALM', PRESENCE: 'KI DETECTED!', LEARNING: 'SENSING KI...' }[st] || st);
+if (NATIVE) document.documentElement.classList.add('native');
+if (NATIVE) addEventListener('DOMContentLoaded', () => document.querySelectorAll('.devWord').forEach(e => e.textContent = 'this handheld'));
+
+// ---------- matrix rain background ----------
+(() => {
+  const c = $('rain'), x = c.getContext('2d');
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモ0123456789';
+  let fs = 18, drops = [];
+  const size = () => { c.width = innerWidth; c.height = innerHeight;
+    drops = Array.from({length: Math.ceil(c.width / fs)}, () => -Math.random() * 60); };
+  size(); addEventListener('resize', size);
+  if (DB) {   // Dragon Ball: rising ki sparks; they turn red and speed up when someone is detected
+    const sp = [];
+    setInterval(() => {
+      x.fillStyle = 'rgba(5,10,30,0.28)'; x.fillRect(0, 0, c.width, c.height);
+      const hot = S && S.presence;
+      for (let i = 0; i < (hot ? 7 : 3); i++) sp.push({ x: Math.random() * c.width, y: c.height + 8, v: (1 + Math.random() * 2.5) * (hot ? 2 : 1), r: 0.8 + Math.random() * 2.4, p: Math.random() * 6 });
+      for (const p of sp) { p.y -= p.v; p.x += Math.sin(p.y / 45 + p.p) * 0.7;
+        x.fillStyle = hot ? 'rgba(255,70,40,.9)' : p.r > 2.4 ? 'rgba(255,236,140,.95)' : p.r > 1.6 ? 'rgba(255,170,40,.9)' : 'rgba(120,170,255,.8)';
+        x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); }
+      for (let i = sp.length - 1; i >= 0; i--) if (sp[i].y < -10) sp.splice(i, 1);
+    }, 50);
+    return;
+  }
+  setInterval(() => {
+    x.fillStyle = 'rgba(5,6,10,0.12)'; x.fillRect(0, 0, c.width, c.height);
+    x.font = fs + 'px monospace';
+    const hot = S && S.presence;
+    drops.forEach((d, i) => {
+      if (d > 0) { x.fillStyle = hot ? '#ff3fd0' : '#39ff88';
+        x.fillText(chars[Math.floor(Math.random() * chars.length)], i * fs, d * fs); }
+      drops[i] = (d * fs > c.height && Math.random() > 0.97) ? 0 : d + 1;
+    });
+  }, 70);
+})();
+
+// ---------- sound ----------
+let sound = localStorage.getItem('hs_sound') === '1', actx = null, lastBeep = 0;
+function beep(freq = 880, dur = 0.12) {
+  try {
+    if (!actx) actx = new AudioContext();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square'; o.frequency.value = freq; g.gain.value = 0.08;
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+
+// ---------- helpers ----------
+function fit(c) {
+  const r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) {
+    c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.height * d));
+  }
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return [x, r.width, r.height];
+}
+const pad = n => String(n).padStart(2, '0');
+const hm = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const mmss = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`; };
+const post = p => NATIVE ? NATIVE.command(p) : fetch(p, { method: 'POST' });
+const DESKTOP = () => !!(S && S.cfg);
+
+function graph(canvas, hist, thr, n, presence, grid) {
+  const [x, w, h] = fit(canvas);
+  x.clearRect(0, 0, w, h);
+  const top = Math.max(1, (thr || 0) * 1.6, ...hist);
+  const Y = v => h - 4 - (v / top) * (h - 10);
+  if (grid) { x.strokeStyle = '#1d2a38'; x.lineWidth = 1;
+    for (let i = 1; i < 6; i++) { const gx = (w * i) / 6; x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, h); x.stroke(); } }
+  if (thr) { x.setLineDash([8, 6]); x.strokeStyle = '#ff3fd0'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(0, Y(thr)); x.lineTo(w, Y(thr)); x.stroke(); x.setLineDash([]); }
+  if (hist.length < 2) return;
+  const X = i => w - ((hist.length - 1 - i) / (n - 1)) * w;
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(255,63,208,0.35)'); g.addColorStop(1, 'rgba(57,255,136,0.02)');
+  x.beginPath(); x.moveTo(X(0), h); hist.forEach((v, i) => x.lineTo(X(i), Y(v))); x.lineTo(w, h); x.closePath();
+  x.fillStyle = g; x.fill();
+  x.beginPath(); hist.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v)));
+  x.strokeStyle = presence ? '#ff3fd0' : '#39ff88'; x.lineWidth = 2; x.stroke();
+}
+
+// ---------- FPV radar ----------
+let swap = localStorage.getItem('hs_swap') === '1';
+let routerFront = localStorage.getItem('hs_router') !== 'behind';
+let fbBlocked = false, fb = 'FRONT', cfgSynced = false;
+const pos = { x: 0, c: 0, a: 0, f: 1, h: 0 };
+const realName = n => n && !/^([0-9A-F]{2}[-:]){5}[0-9A-F]{2}$/i.test(n) ? n : '';
+const trail = []; let lastGhost = 0;
+const crowd = [];    // one smoothed blip per person the camera sees
+const CAM_FOV = 1.0;   // half-width of the front wedge the camera's view is drawn into, in radians
+
+function crowdTargets() {
+  const c = S && S.cam;
+  if (!c || !c.ok || !c.boxes || c.boxes.length < 2) return [];
+  return c.boxes.map(([x1, y1, x2, y2], i) => ({ u: (x1 + x2) / 2 - 0.5, c: Math.min(1, Math.max(y2 - y1, (x2 - x1) * 0.75) * 1.15),
+                                                 pose: (c.poses || [])[i] || '' }))
+                .sort((a, b) => a.u - b.u);
+}
+
+function drawCrowd(x, cx, cy, R, dr, now) {
+  const tg = crowdTargets();
+  // match to existing blips left-to-right; new people fade in, gone people fade out
+  for (let i = 0; i < Math.max(tg.length, crowd.length); i++) {
+    if (!crowd[i]) crowd[i] = { u: tg[i].u, c: tg[i].c, a: 0, h: -Math.PI / 2 };
+    const b = crowd[i], t = tg[i];
+    if (t) { b.u += (t.u - b.u) * 0.12; b.c += (t.c - b.c) * 0.12; b.a += (1 - b.a) * 0.1; b.pose = t.pose; }
+    else b.a += (0 - b.a) * 0.1;
+  }
+  while (crowd.length && crowd[crowd.length - 1].a < 0.02 && crowd.length > tg.length) crowd.pop();
+  let shown = 0;
+  const pts = crowd.map(b => {
+    const ang = -Math.PI / 2 + b.u * 2 * CAM_FOV, dist = Math.min(R * (0.9 - 0.45 * b.c), R - dr * 1.6);
+    return { x: cx + Math.cos(ang) * dist, y: cy + Math.sin(ang) * dist };
+  });
+  // nudge apart any that would overlap
+  for (let it = 0; it < 6; it++) for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+    const dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y, dd = Math.hypot(dx, dy) || 1, need = dr * 2.9;
+    if (dd < need) { const k = (need - dd) / 2 / dd; pts[i].x -= dx * k; pts[i].y -= dy * k; pts[j].x += dx * k; pts[j].y += dy * k; }
+  }
+  crowd.forEach((b, i) => {
+    if (b.a < 0.03) return;
+    shown++;
+    const px = pts[i].x, py = pts[i].y;
+    const toYou = Math.atan2(cy - py, cx - px);
+    let dh = toYou - b.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); b.h += dh * 0.1;
+    b.mv = (b.mv || 0) + ((t => t ? Math.min(1, Math.abs(t.u - b.u) * 60) : 0)(tg[i]) - (b.mv || 0)) * 0.08;
+    drawPerson(x, px, py, dr * 1.3, b.a, b.h, now + i * 137, 0.25 + b.mv, '#ff3fd0', b.pose);
+    x.globalAlpha = b.a; x.fillStyle = '#ff3fd0'; x.font = 'bold 12px monospace'; x.textAlign = 'center';
+    x.fillText('P' + (i + 1) + (b.pose === 'fallen' ? ' FALL?' : b.pose === 'lying' ? ' lying' : ''), px,
+               py - dr * 1.3 * (b.pose === 'lying' || b.pose === 'fallen' ? 0.5 : 1.15) - 8); x.globalAlpha = 1;
+  });
+  // the camera's view wedge, so it's clear where these come from
+  if (shown) {
+    x.fillStyle = 'rgba(255,63,208,0.06)'; x.beginPath(); x.moveTo(cx, cy);
+    x.arc(cx, cy, R, -Math.PI / 2 - CAM_FOV, -Math.PI / 2 + CAM_FOV); x.closePath(); x.fill();
+    x.fillStyle = '#ff3fd0'; x.font = 'bold 13px monospace'; x.textAlign = 'center';
+    x.fillText(`${tg.length || shown} PEOPLE · CAMERA`, cx, cy + R * 0.5);
+  }
+  return shown;
+}
+
+// A person on the radar: neon side-view figure with real proportions (head about 1/7.5 of the height),
+// jointed arms (shoulder, elbow, hand) and legs (hip, knee, foot). It walks while moving and breathes when still.
+// heading only picks which way it faces (left/right); 'moving' (0..1) blends between standing and walking.
+function drawPerson(x, cx, cy, r, alpha, heading, t, moving = 1, glow = '#3fe8ff', pose = '') {
+  const down = pose === 'lying' || pose === 'fallen';
+  if (down) { moving = 0; if (pose === 'fallen') glow = Math.sin(t / 160) > 0 ? '#ff3b3b' : '#ff9a3b'; }
+  const s = r / 46, dir = Math.cos(heading) < 0 ? -1 : 1;
+  const ph = t / 170, m = Math.max(0, Math.min(1, moving)), breathe = Math.sin(t / 700) * 0.6;
+  const D = Math.PI / 180, bob = -Math.abs(Math.sin(ph)) * 1.6 * m;
+  x.save(); x.globalAlpha = alpha; x.translate(cx, cy); x.scale(s * dir, s);
+  // ground glow + shadow: under the feet, or under the whole body when lying down
+  const gy = down ? 30 : 46, gw = down ? 58 : 26;
+  const g = x.createRadialGradient(0, gy, 2, 0, gy, gw);
+  g.addColorStop(0, glow + (pose === 'fallen' ? 'aa' : '66')); g.addColorStop(1, glow + '00');
+  x.fillStyle = g; x.beginPath(); x.ellipse(0, gy, gw, down ? 11 : 7, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = 'rgba(0,0,0,0.45)'; x.beginPath(); x.ellipse(0, gy, down ? 40 : 13, 3.2, 0, 0, Math.PI * 2); x.fill();
+  if (down) { x.translate(0, 24); x.rotate(-Math.PI / 2); }   // lying flat: head to one side, feet to the other
+  x.translate(0, bob);
+  const hip = [0, -2], sh = [1.5, -30 + breathe * 0.3];
+  const seg = (p, len, ang) => [p[0] + Math.sin(ang) * len, p[1] + Math.cos(ang) * len];  // ang from straight down, + = forward
+  function leg(phase) {
+    const sw = Math.sin(phase), thigh = 26 * D * sw * m + 2 * D;
+    const knee = (6 + 38 * Math.max(0, -Math.cos(phase)) * m) * D;          // knee folds while the leg swings through
+    const k = seg(hip, 24, thigh), a = seg(k, 23, thigh - knee);
+    const toe = [a[0] + 7.5, a[1] + 1.2];
+    return [[hip, k, 7.6, 6.4], [k, a, 6.2, 4.6], [a, toe, 4.4, 3.6]];
+  }
+  function arm(phase) {
+    const sw = -Math.sin(phase), up = 22 * D * sw * m + 4 * D + breathe * D;
+    const el = (14 + 22 * Math.max(0, sw) * m) * D;                           // elbow bends more on the forward swing
+    const e = seg(sh, 14.5, up), w = seg(e, 13.5, up + el);
+    return { segs: [[sh, e, 5.8, 4.8], [e, w, 4.8, 3.8]], hand: w };
+  }
+  function limb(list, fill) {
+    list.forEach(([a, b, w0]) => { x.strokeStyle = glow; x.lineWidth = w0 + 2.6; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); });
+    x.shadowBlur = 0;
+    list.forEach(([a, b, w0, w1]) => {       // tapered: thick at the joint near the body
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), nx = -Math.sin(ang), ny = Math.cos(ang);
+      x.fillStyle = fill; x.beginPath();
+      x.moveTo(a[0] + nx * w0 / 2, a[1] + ny * w0 / 2); x.lineTo(b[0] + nx * w1 / 2, b[1] + ny * w1 / 2);
+      x.arc(b[0], b[1], w1 / 2, ang + Math.PI / 2, ang - Math.PI / 2, true);
+      x.lineTo(a[0] - nx * w0 / 2, a[1] - ny * w0 / 2); x.arc(a[0], a[1], w0 / 2, ang - Math.PI / 2, ang + Math.PI / 2, true);
+      x.fill(); });
+  }
+  const glowOn = () => { x.shadowColor = glow; x.shadowBlur = 10; };
+  // far side (behind the body), darker
+  const farArm = arm(ph + Math.PI), farLeg = leg(ph + Math.PI);
+  glowOn(); limb(farLeg, '#262e38'); glowOn(); limb(farArm.segs, '#262e38');
+  x.fillStyle = '#262e38'; x.beginPath(); x.arc(farArm.hand[0], farArm.hand[1], 2.6, 0, Math.PI * 2); x.fill();
+  // torso: chest, waist, hips (slight forward lean when walking)
+  x.save(); x.rotate(-4 * D * m);
+  const body = new Path2D();
+  body.moveTo(-4.5, -33); body.quadraticCurveTo(5, -35, 8, -30);           // back of neck -> front shoulder
+  body.quadraticCurveTo(10.5, -22, 8, -15);                                // chest
+  body.quadraticCurveTo(6, -8, 6.5, -1);                                   // belly
+  body.quadraticCurveTo(0, 3.5, -6.5, 0);                                  // hips
+  body.quadraticCurveTo(-7.5, -10, -6, -18);                               // lower back
+  body.quadraticCurveTo(-8, -28, -4.5, -33); body.closePath();
+  glowOn(); x.strokeStyle = glow; x.lineWidth = 2.6; x.stroke(body); x.shadowBlur = 0;
+  const tg = x.createLinearGradient(-8, 0, 10, 0); tg.addColorStop(0, '#2c3542'); tg.addColorStop(1, '#4b5868');
+  x.fillStyle = tg; x.fill(body);
+  x.fillStyle = 'rgba(57,255,136,0.55)'; x.fillRect(-6, -4, 12.4, 2);    // belt
+  // neck + head
+  x.fillStyle = '#3d4856'; x.fillRect(-1.6, -37.5, 4.6, 6);
+  glowOn(); x.strokeStyle = glow; x.lineWidth = 2.4;
+  x.beginPath(); x.ellipse(1.4, -42.5, 6, 6.8, 0.1, 0, Math.PI * 2); x.stroke(); x.shadowBlur = 0;
+  const hg = x.createRadialGradient(3, -44, 1, 1.4, -42.5, 7.5); hg.addColorStop(0, '#5f6d7e'); hg.addColorStop(1, '#2f3845');
+  x.fillStyle = hg; x.beginPath(); x.ellipse(1.4, -42.5, 6, 6.8, 0.1, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#1b2129'; x.beginPath(); x.ellipse(-0.6, -45.8, 6, 4.2, 0.25, Math.PI * 0.95, Math.PI * 2.05); x.fill();  // hair
+  x.fillStyle = '#d8f5e6'; x.beginPath(); x.arc(5.1, -43.6, 0.9, 0, Math.PI * 2); x.fill();                                // eye
+  x.restore();
+  // near side, lighter
+  const nearLeg = leg(ph), nearArm = arm(ph);
+  glowOn(); limb(nearLeg, '#55626f');
+  glowOn(); limb(nearArm.segs, '#5d6b7a');
+  x.fillStyle = '#6c7a89'; x.beginPath(); x.arc(nearArm.hand[0], nearArm.hand[1], 2.8, 0, Math.PI * 2); x.fill();
+  x.restore();
+}
+
+function direction() {
+  if (!S || !S.presence) return null;
+  const thr = S.threshold || 1, noSides = S.side === null || S.side === undefined;
+  const side = noSides ? 0 : (swap ? -1 : 1) * S.side;
+  const lr = noSides ? '' : side < -0.15 ? 'LEFT' : side > 0.15 ? 'RIGHT' : 'CENTER';
+  const mv = S.trend > 0.12 * thr ? 'APPROACHING' : S.trend < -0.12 * thr ? 'LEAVING' : 'MOVING';
+  if (S.shadow != null) {
+    const blocked = fbBlocked = S.shadow > 0.15 ? true : S.shadow < -0.05 ? false : fbBlocked;
+    fb = (routerFront ? blocked : !blocked) ? 'FRONT' : 'BEHIND';
+  }
+  return { lr, mv, side, fb };
+}
+function directionText(d) {
+  const where = d.fb === 'BEHIND' ? 'BEHIND you' : 'in FRONT of you';
+  return !d.lr || d.lr === 'CENTER' ? `${d.mv} ${where}` : `${d.mv} ${where}, on your ${d.lr}`;
+}
+
+function camPose() {
+  const c = S && S.cam, pose = c && c.ok && c.people === 1 && c.poses ? c.poses[0] || '' : '';
+  return { pose, down: pose === 'lying' || pose === 'fallen' };
+}
+function fallBanner(x, cx, cy, R, now) {
+  const c = S && S.cam;
+  if (!c || !c.fall_t || Date.now() / 1000 - c.fall_t > 60) return;
+  x.globalAlpha = 0.6 + 0.4 * Math.sin(now / 160); x.fillStyle = '#ff3b3b'; x.font = 'bold 18px monospace'; x.textAlign = 'center';
+  x.fillText('⚠ POSSIBLE FALL · CHECK ON THEM', cx, cy - R * 0.62); x.globalAlpha = 1;
+}
+// people Bluetooth hears (phones, watches): the distance comes from signal strength; one radio can't tell
+// direction, so each keeps its own fixed spot around you
+function drawBtPeople(x, cx, cy, R, now) {
+  const list = (S.bt_list || []).filter(p => p.kind === 'phone' || p.kind === 'wearable').slice(0, 8);
+  const dr = Math.max(9, Math.min(20, R * 0.07));
+  list.forEach((p, i) => {
+    let h = 7; for (const ch of String(p.id || p.kind + (p.maker || '') + i)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    const ang = ((h >>> 0) % 360) * Math.PI / 180, ft = Math.pow(10, (-59 - p.rssi) / 26) * 3.281;
+    const rr = Math.min(0.9, Math.max(0.3, Math.log10(1 + ft) / Math.log10(1 + 60))) * R;
+    const px = cx + Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr, a = 0.75 + 0.2 * Math.sin(now / 380 + i * 1.7);
+    if (DB) {   // dragon-ball glow under each person
+      x.save(); x.globalAlpha = a; const o = x.createRadialGradient(px - 2, py + dr * 0.9 - 2, 1, px, py + dr * 0.9, dr * 0.6);
+      o.addColorStop(0, '#fff3b0'); o.addColorStop(0.5, '#ffb020'); o.addColorStop(1, 'rgba(255,106,0,0)');
+      x.fillStyle = o; x.beginPath(); x.arc(px, py + dr * 0.9, dr * 0.6, 0, 7); x.fill(); x.restore();
+    }
+    drawPerson(x, px, py, dr, a, Math.atan2(cy - py, cx - px), now, 0, DB ? '#fff36b' : '#3fe8ff');
+    const nm = realName(p.name), lbl = (nm ? nm.slice(0, 12) + ' · ' : p.kind === 'wearable' ? 'watch · ' : 'phone · ') + (ft < 3 ? '<3 ft' : '~' + Math.round(ft) + ' ft');
+    x.globalAlpha = a; x.font = 'bold 11px monospace'; x.textAlign = 'center';
+    if (DB) { x.lineWidth = 3; x.strokeStyle = 'rgba(0,40,10,.85)'; x.strokeText(lbl, px, py + dr * 1.9); }
+    x.fillStyle = DB ? '#fff8e0' : '#9fe9ff'; x.fillText(lbl, px, py + dr * 1.9);
+    x.globalAlpha = 1;
+  });
+  return list.length;
+}
+function drawRadar() {
+  const [x, w, h] = fit($('radar'));
+  x.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, R = Math.max(40, Math.min(w / 2 - 48, h / 2 - (DB ? 34 : 26))), now = performance.now();
+  if (DB) {   // Dragon Radar: silver case, green screen with a square grid
+    const cs = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); cs.addColorStop(0, '#eef1f6'); cs.addColorStop(0.5, '#9aa3b2'); cs.addColorStop(1, '#5d6676');
+    x.fillStyle = cs; x.beginPath(); x.roundRect(cx - 13, cy - R - 20, 26, 16, 5); x.fill();
+    x.beginPath(); x.arc(cx, cy, R + 9, 0, Math.PI * 2); x.fill();
+    x.save(); x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.clip();
+    const sc = x.createRadialGradient(cx - R * 0.25, cy - R * 0.35, R * 0.05, cx, cy, R * 1.05); sc.addColorStop(0, '#5fd27a'); sc.addColorStop(0.6, '#2a9a4a'); sc.addColorStop(1, '#0f5a28');
+    x.fillStyle = sc; x.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    x.strokeStyle = 'rgba(210,255,215,.45)'; x.lineWidth = 1;
+    for (let k = -5; k <= 5; k++) { const o = k * R / 5;
+      x.beginPath(); x.moveTo(cx + o, cy - R); x.lineTo(cx + o, cy + R); x.stroke();
+      x.beginPath(); x.moveTo(cx - R, cy + o); x.lineTo(cx + R, cy + o); x.stroke(); }
+    const sa = (now / 2200) % 1 * Math.PI * 2;
+    for (let k = 0; k < 18; k++) { const a = sa - k * 0.03;
+      x.strokeStyle = `rgba(230,255,220,${0.5 * (1 - k / 18)})`; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.stroke(); }
+    x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R, Math.PI * 1.1, Math.PI * 1.45); x.stroke();
+  } else {
+  x.strokeStyle = '#1d2a38'; x.lineWidth = 1;
+  for (let i = 1; i <= 4; i++) { x.beginPath(); x.arc(cx, cy, R * i / 4, 0, Math.PI * 2); x.stroke(); }
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4;
+    x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.stroke(); }
+  const sa = (now / 2200) % 1 * Math.PI * 2;
+  for (let k = 0; k < 18; k++) { const a = sa - k * 0.03;
+    x.strokeStyle = `rgba(57,255,136,${0.45 * (1 - k / 18)})`; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.stroke(); }
+  }
+  x.fillStyle = '#6f8a80'; x.font = '12px monospace'; x.textAlign = 'center';
+  x.fillText('FRONT', cx, cy - R - (DB ? 24 : 7)); x.fillText('BEHIND', cx, cy + R + 16);
+  const lo = DB ? 16 : 4;
+  x.textAlign = 'right'; x.fillText('LEFT', cx - R - lo, cy + 4); x.textAlign = 'left'; x.fillText('RIGHT', cx + R + lo, cy + 4);
+  x.fillStyle = '#3fe8ff'; x.beginPath(); x.roundRect(cx - 22, cy - 9, 44, 18, 6); x.fill();
+  x.fillStyle = '#05060a'; x.font = 'bold 10px monospace'; x.textAlign = 'center'; x.fillText('YOU', cx, cy + 4);
+  if (!S) return;
+  const btN = drawBtPeople(x, cx, cy, R, now);
+
+  const dr0 = Math.max(16, Math.min(36, R * 0.13));
+  if (drawCrowd(x, cx, cy, R, dr0, now)) { fallBanner(x, cx, cy, R, now); return; }   // 2+ people on camera: show each one
+
+  const d = direction();
+  const target = d ? { x: d.side, c: S.closeness, a: 1 } : { x: pos.x, c: pos.c, a: camPose().pose ? 1 : 0 };   // camera still sees them (e.g. lying still after a fall)
+  pos.x += (target.x - pos.x) * 0.15; pos.c += (target.c - pos.c) * 0.15; pos.a += (target.a - pos.a) * 0.12;
+  const dr = Math.max(16, Math.min(36, R * 0.13));
+  const dist = Math.min(R * (0.92 - 0.62 * pos.c), R - dr * 1.9), off = Math.max(-1, Math.min(1, pos.x)) * Math.PI * 0.42;
+  pos.f += ((d ? (d.fb === 'BEHIND' ? -1 : 1) : pos.f) - pos.f) * 0.25;
+  const ang = pos.f >= 0 ? -Math.PI / 2 + off : Math.PI / 2 - off, fr = Math.abs(pos.f);
+  const p = { x: cx + Math.cos(ang) * dist * (0.35 + 0.65 * fr) + (1 - fr) * Math.sign(off || 1) * dist * 0.4,
+              y: cy + Math.sin(ang) * dist * (0.35 + 0.65 * fr) };
+  // ghost trail
+  const TRAIL_MS = 8000;
+  if (d) { const ghost = now - lastGhost > 1000; if (ghost) lastGhost = now; trail.push({ x: p.x, y: p.y, t: now, h: pos.h, ghost }); }
+  while (trail.length && now - trail[0].t > TRAIL_MS) trail.shift();
+  trail.forEach(q => { if (q.ghost) drawPerson(x, q.x, q.y, dr * 1.2, 0.22 * (1 - (now - q.t) / TRAIL_MS), q.h, q.t, 1); });
+  x.lineCap = 'round';
+  for (let i = 1; i < trail.length; i++) {
+    const a = trail[i - 1], b = trail[i];
+    if (b.t - a.t > 400) continue;
+    const k = 1 - (now - b.t) / TRAIL_MS;
+    x.strokeStyle = `rgba(63,232,255,${0.7 * k})`; x.lineWidth = 1 + 4 * k;
+    x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
+  }
+  if (pos.a > 0.03) {
+    const r = dr * (0.85 + 0.3 * pos.c);
+    const toYou = Math.atan2(cy - p.y, cx - p.x);
+    const want = !d ? pos.h : d.mv === 'APPROACHING' ? toYou : d.mv === 'LEAVING' ? toYou + Math.PI : toYou + Math.PI / 2;
+    let dh = want - pos.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); pos.h += dh * 0.12;
+    const cp = camPose();
+    drawPerson(x, p.x, p.y, r * 1.55, pos.a, pos.h, now, d && !cp.down ? 1 : 0, DB ? '#ff6a1a' : '#3fe8ff', cp.pose);
+    if (d) { x.globalAlpha = pos.a; x.fillStyle = '#d8f5e6'; x.font = 'bold 13px monospace'; x.textAlign = 'center';
+      x.fillText(cp.pose === 'fallen' ? '⚠ FALL? NOT MOVING' : cp.pose === 'lying' ? 'LYING DOWN' : [d.mv, d.lr, d.fb].filter(Boolean).join(' · '), p.x, p.y < cy ? p.y + r * 1.55 + 18 : p.y - r * 1.55 - 8); x.globalAlpha = 1; }
+  } else {
+    x.fillStyle = DB ? '#eaffea' : '#6f8a80'; x.font = (DB ? 'bold ' : '') + '14px monospace'; x.textAlign = 'center';
+    x.fillText(S.state === 'LEARNING' ? 'learning the room...' : btN ? `${btN} nearby by Bluetooth` : 'no one nearby', cx, cy + R * 0.5);
+  }
+  fallBanner(x, cx, cy, R, now);
+}
+setInterval(drawRadar, 33);
+
+// ---------- clock + calendar ----------
+const MONTHS = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+function monthGrid(el, y, m, small) {
+  const today = new Date(), first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+  let html = ['S','M','T','W','T','F','S'].map(d => `<span class="dow">${d}</span>`).join('');
+  const weeks = small ? Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7) : 6;
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const cls = d.toDateString() === today.toDateString() ? 'today' : d.getMonth() !== m ? 'other' : '';
+    html += `<span class="${cls}">${d.getDate()}</span>`;
+  }
+  el.innerHTML = html;
+}
+let calDay = '';
+function tickClock() {
+  const n = new Date();
+  const h = n.getHours() % 12 || 12;
+  $('clkHM').textContent = `${h}:${pad(n.getMinutes())}`;
+  $('clkS').textContent = `:${pad(n.getSeconds())} ${n.getHours() < 12 ? 'AM' : 'PM'}`;
+  $('clkDate').textContent = n.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  if (calDay !== n.toDateString()) { calDay = n.toDateString();
+    monthGrid($('calGrid'), n.getFullYear(), n.getMonth(), true);
+    $('calTitle').textContent = MONTHS[n.getMonth()] + ' ' + n.getFullYear(); }
+  tickTimers(n.getTime() / 1000);
+}
+setInterval(tickClock, 250);
+
+// ---------- timer + alarm (server on the Legion Go S, local in the phone app) ----------
+const local = JSON.parse(localStorage.getItem('hs_local_timers') || '{}');
+const saveLocal = () => localStorage.setItem('hs_local_timers', JSON.stringify(local));
+function timerEnd() { return DESKTOP() ? S.timer_end : local.timer_end; }
+function timerLen() { return DESKTOP() ? S.timer_len : local.timer_len; }
+function alarmAt() { return DESKTOP() ? S.alarm_at : local.alarm_at; }
+function ringing() { return DESKTOP() ? S.ringing : local.ringing; }
+function startTimer(secs) {
+  if (DESKTOP()) post('/timer/start/' + Math.round(secs));
+  else { local.timer_end = Date.now() / 1000 + secs; local.timer_len = secs; saveLocal(); }
+}
+function cancelTimer() { if (DESKTOP()) post('/timer/cancel'); else { local.timer_end = null; saveLocal(); } }
+function setAlarm(epoch) { if (DESKTOP()) post('/alarm/set/' + Math.round(epoch)); else { local.alarm_at = epoch; saveLocal(); } }
+function cancelAlarm() { if (DESKTOP()) post('/alarm/cancel'); else { local.alarm_at = null; saveLocal(); } }
+function stopRing() { if (DESKTOP()) post('/ring/stop'); local.ringing = null; saveLocal(); }
+let lastRingBeep = 0;
+function tickTimers(now) {
+  if (!DESKTOP()) {   // phone app: fire locally
+    if (local.timer_end && now >= local.timer_end) { local.timer_end = null; local.ringing = 'timer'; addLocalLog('timer', `Your ${local.timer_len / 60}-minute timer is done.`); saveLocal(); }
+    if (local.alarm_at && now >= local.alarm_at) { local.alarm_at = null; local.ringing = 'alarm'; addLocalLog('alarm', 'Alarm'); saveLocal(); }
+  }
+  const end = timerEnd(), ring = ringing();
+  const tb = $('timer');
+  tb.classList.toggle('ringing', ring === 'timer' || ring === 'alarm');
+  if (ring) {
+    $('tBig').textContent = ring === 'alarm' ? 'ALARM!' : "TIME'S UP";
+    $('tSub').textContent = 'Tap to stop'; $('timerHint').textContent = 'TAP TO STOP'; $('tFill').style.width = '100%';
+    if (performance.now() - lastRingBeep > 900) { lastRingBeep = performance.now(); if (sound || !DESKTOP()) { beep(988, 0.15); setTimeout(() => beep(1319, 0.15), 180); }
+      if (NATIVE) NATIVE.vibrate(); }
+  } else if (end) {
+    const left = end - now, len = timerLen() || 1;
+    $('tBig').textContent = mmss(left);
+    $('tFill').style.width = (100 * (1 - left / len)) + '%';
+    $('tSub').textContent = 'Ends at ' + hm(new Date(end * 1000)); $('timerHint').textContent = 'TAP TO CHANGE';
+  } else {
+    $('tBig').textContent = '--:--'; $('tFill').style.width = '0%';
+    $('tSub').textContent = 'No timer running'; $('timerHint').textContent = 'TAP TO SET';
+  }
+  const al = alarmAt();
+  $('clkAlarm').textContent = al ? '⏰ Alarm at ' + hm(new Date(al * 1000)) : '';
+  $('alarmNow').textContent = al ? 'Alarm set for ' + new Date(al * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'No alarm set.';
+}
+
+// ---------- local log for the phone app ----------
+const localLog = JSON.parse(localStorage.getItem('hs_local_log') || '[]');
+function addLocalLog(kind, text) { localLog.push({ t: Date.now() / 1000, kind, text }); while (localLog.length > 100) localLog.shift();
+  localStorage.setItem('hs_local_log', JSON.stringify(localLog)); }
+
+// ---------- render ----------
+let wasPresence = false, logCount = -1, themeSynced = false;
+// camera light: the slider is 0-100 %, the camera takes 0-255
+let ledHeld = 0;
+function ledText(pct) { return pct ? pct + '%' : 'OFF'; }
+function renderSignal() {
+  const r = S && S.cam && S.cam.rssi;
+  $('sigRow').style.display = r != null ? '' : 'none';
+  if (r == null) return;
+  // -90 dBm (unusable) .. -40 dBm (excellent)
+  const q = Math.max(0, Math.min(1, (r + 90) / 50));
+  const [word, col] = r >= -55 ? ['EXCELLENT', 'var(--green)'] : r >= -67 ? ['GOOD', 'var(--green)']
+                    : r >= -75 ? ['FAIR', 'var(--amber)'] : ['WEAK', 'var(--pink)'];
+  $('sigFill').style.width = (q * 100) + '%'; $('sigFill').style.background = col;
+  $('sigVal').textContent = `${r} dBm ${word}`; $('sigVal').style.color = col;
+}
+function renderLed() {
+  renderSignal();
+  if (!S || S.cam_led == null || performance.now() - ledHeld < 1500) return;
+  const pct = Math.round(S.cam_led / 2.55);
+  $('ledSlider').value = pct; $('ledVal').textContent = ledText(pct);
+}
+$('ledSlider').oninput = () => {
+  ledHeld = performance.now();
+  const pct = +$('ledSlider').value;
+  $('ledVal').textContent = ledText(pct);
+  clearTimeout(renderLed.t);
+  renderLed.t = setTimeout(() => post('/cam/led/' + Math.round(pct * 2.55)), 120);
+};
+
+function renderPower() {
+  const p = S.power;
+  const show = DESKTOP() && p && p.ok;
+  $('btnPower').style.display = show ? '' : 'none';
+  $('btnCams').style.display = DESKTOP() && !NATIVE ? '' : 'none';
+  if (!show) return;
+  const names = { 'low-power': 'ECO', balanced: 'BALANCED', performance: 'PERF', custom: p.tdp ? p.tdp + ' W' : 'CUSTOM' };
+  $('btnPower').textContent = 'POWER: ' + (names[p.profile] || p.profile);
+  $('btnPower').className = p.temp >= 90 ? 'pink' : p.profile === 'low-power' ? 'accent' : '';
+  if (!$('mPower').classList.contains('open')) return;
+  $('pwTemp').textContent = p.temp != null ? p.temp + '°C' : '--';
+  $('pwTemp').style.color = p.temp >= 90 ? 'var(--pink)' : p.temp >= 80 ? 'var(--amber)' : 'var(--green)';
+  $('pwMhz').textContent = p.mhz ? (p.mhz / 1000).toFixed(1) + ' GHz' : '--';
+  $('pwTdp').textContent = p.profile === 'custom' && p.tdp ? p.tdp + ' W' : 'AUTO';
+  document.querySelectorAll('#mPower [data-prof]').forEach(b => b.classList.toggle('sel', b.dataset.prof === p.profile));
+  document.querySelectorAll('#mPower [data-tdp]').forEach(b => b.classList.toggle('sel', p.profile === 'custom' && +b.dataset.tdp === p.tdp));
+  const sl = $('pwSlider');
+  sl.min = p.tdp_min || 5; sl.max = p.tdp_max || 40;
+  if (document.activeElement !== sl && p.tdp) sl.value = p.tdp;
+  $('pwTdpVal').textContent = p.profile === 'custom' ? (p.tdp || sl.value) + ' W' : '(pick CUSTOM or drag to set)';
+  $('pwBoost').textContent = 'BOOST: ' + (p.boost ? 'ON' : 'OFF');
+  $('pwBoost').classList.toggle('sel', !!p.boost);
+}
+
+function render() {
+  if (!S) return;
+  renderPower();
+  renderLed();
+  $('cSig').textContent = S.signal_dbm != null ? S.signal_dbm + ' dBm' : '-';
+  const cam = S.cam;
+  if (cam) {
+    $('chipCam').style.display = '';
+    $('cCam').textContent = cam.ok ? (cam.person ? `✓ ${cam.people} in view` : '✓ watching') + (cam.rssi != null ? ` · ${cam.rssi} dBm` : '') : '✗ offline';
+    $('cCam').style.color = cam.ok ? (cam.person ? 'var(--pink)' : 'var(--green)') : 'var(--amber)';
+  }
+  if (S.device) $('devName').textContent = 'WIFI MOTION // ' + S.device;
+  if (S.glasses) $('chipHud').style.display = S.glasses.hud ? '' : 'none';
+  if (S.cfg && S.cfg.theme && S.cfg.theme !== THEME && !themeSynced) { themeSynced = true;   // picked in another window
+    localStorage.setItem('hs_theme', S.cfg.theme); location.reload(); }
+  if (S.cfg && !cfgSynced) { cfgSynced = true; swap = !!S.cfg.swap; routerFront = S.cfg.router !== 'behind'; }
+  if (S.cfg) {
+    $('chipPhone').style.display = '';
+    $('cPhone').textContent = !S.cfg.alert ? 'alerts off' : (S.alert_status ? (S.alert_status.startsWith('sent') ? '✓ connected' : '✗ not reachable') : 'ready');
+  }
+  // banner
+  const b = $('banner');
+  $('calBar').style.display = S.state === 'LEARNING' ? 'block' : 'none';
+  b.className = 'box ' + ({ CLEAR: 'clear', PRESENCE: 'presence', LEARNING: 'learning' }[S.state] || 'warn');
+  $('bBig').textContent = stateName(S.state);
+  const d = direction();
+  $('bSub').textContent = {
+    CLEAR: 'All quiet. Nothing moving between you and the router.',
+    PRESENCE: cam && cam.person && !cam.wifi
+      ? `${cam.people > 1 ? cam.people + ' people are' : 'Someone is'} in view of the camera (not moving much).`
+      : (d ? 'Someone is ' + directionText(d) : 'Movement detected') + (cam && cam.person ? ' · seen on camera.' : '.'),
+    LEARNING: `Stay still or leave the room... ${Math.ceil(S.cal_left)} s`,
+    'NO WIFI': 'Connect to WiFi. Sensing needs your router.',
+    'ROUTER QUIET': 'Router is not answering. Sensing may be weaker.',
+  }[S.state] || '';
+  if (S.state === 'LEARNING') $('calFill').style.width = (100 * (1 - S.cal_left / S.cal_total)) + '%';
+  const log = DESKTOP() ? S.log : localLog;
+  const today = new Date().toDateString();
+  $('events').textContent = log.filter(e => e.kind === 'motion' && new Date(e.t * 1000).toDateString() === today).length;
+
+  // people
+  const bt = S.bt;
+  if (cam && cam.ok) {
+    // the camera actually sees people, so its count wins; bluetooth adds context
+    const btTxt = bt && bt.ok ? `bluetooth ~${bt.people}` : '';
+    $('pBig').textContent = String(cam.people);
+    $('pSub').textContent = [cam.people ? `on camera · ${Math.round(cam.conf * 100)}% sure` : 'none on camera', btTxt]
+      .filter(Boolean).join(' · ');
+  } else if (bt && bt.ok) {
+    $('pBig').textContent = bt.people === 0 ? '0' : (bt.low === bt.high ? `${bt.people}` : `~${bt.people}`);
+    const parts = [];
+    if (bt.low !== bt.high) parts.push(`likely ${bt.low}–${bt.high}`);
+    if (bt.phones) parts.push(`${bt.phones} phone${bt.phones > 1 ? 's' : ''}`);
+    if (bt.wearables) parts.push(`${bt.wearables} watch/earbuds`);
+    $('pSub').textContent = parts.join(' · ') || 'no gadgets nearby';
+  } else if (bt && DESKTOP()) {
+    $('pSub').textContent = 'starts scanning while this window is open';
+  }
+
+  // motion box
+  const thr = S.threshold || 0, top = Math.max(thr * 1.6, 1);
+  $('lvlFill').style.width = Math.min(100, 100 * S.now / top) + '%';
+  $('lvlFill').style.background = S.presence ? 'var(--pink)' : 'var(--green)';
+  $('lvlTrig').style.left = thr ? (100 * thr / top) + '%' : '60%';
+  graph($('spark'), S.history, S.threshold, S.hz * 30, S.presence, false);
+  $('mSub').textContent = S.state === 'LEARNING' ? 'learning the room...' : `Sensitivity ${S.sens.toUpperCase()} · ${S.margin > 0 ? 'calm' : 'moving'}`;
+  if ($('mMotion').classList.contains('open')) {
+    graph($('mGraph'), S.history, S.threshold, S.hz * 30, S.presence, true);
+    $('mStats').textContent = `Now ${S.now.toFixed(2)} · Empty room ${S.floor.toFixed(2)} · Trigger ${thr ? thr.toFixed(2) : '-'} · Peak ${S.peak.toFixed(2)} (last 30 s)`;
+    $('btnSens').textContent = 'SENS: ' + S.sens.toUpperCase();
+  }
+  if ($('mLog').classList.contains('open') && log.length !== logCount) renderLog();
+  renderLive();
+  if ($('mPeople').classList.contains('open')) renderDevices();
+  else if (cam && !cam.ok) $('camImg').removeAttribute('src');
+
+  // presence alerts in the window
+  if (S.presence && !wasPresence) {
+    if (!DESKTOP() && d) addLocalLog('motion', 'Someone ' + directionText(d));
+    if (sound && performance.now() - lastBeep > 1500) { if (NATIVE) NATIVE.vibrate(); beep(880); setTimeout(() => beep(1320), 140); lastBeep = performance.now(); }
+  }
+  renderDefense();
+  wasPresence = S.presence;
+  $('sleep').classList.toggle('alert', S.presence);
+  $('sleepTxt').textContent = S.presence ? 'PRESENCE' : 'SENSING... TAP TO WAKE';
+  sneakTick();
+  tickTimers(Date.now() / 1000);
+}
+
+// ---------- defense ----------
+let lastDefAlert = 0;
+function renderDefense() {
+  const dv = S.defense; const box = $('defense');
+  if (!dv || !dv.ok) { box.className = 'box'; $('dBig').textContent = 'SCANNING'; return; }
+  const jam = dv.wifi_jam, flood = dv.ble_flood, follow = dv.following.length;
+  const danger = jam === 'jam' || flood || follow > 0;
+  const warn = jam === 'warn' || dv.trackers.length || dv.cameras.length;
+  box.className = 'box ' + (danger ? 'alert' : warn ? '' : 'clear');
+  $('dBig').textContent = danger ? 'ALERT' : warn ? 'HEADS UP' : 'ALL CLEAR';
+  $('dBig').style.color = danger ? 'var(--pink)' : warn ? 'var(--amber)' : 'var(--green)';
+  const bits = [];
+  if (follow) bits.push(`${follow} tracker following you`);
+  if (jam === 'jam') bits.push('WiFi jamming/deauth');
+  else if (jam === 'warn') bits.push('WiFi beacon loss');
+  if (flood) bits.push('BLE ad flood');
+  if (dv.trackers.length) bits.push(`${dv.trackers.length} tracker${dv.trackers.length > 1 ? 's' : ''}`);
+  if (dv.cameras.length) bits.push(`${dv.cameras.length} camera${dv.cameras.length > 1 ? 's' : ''}`);
+  $('dSub').textContent = bits.join(' · ') || 'no trackers, cameras or jamming';
+  if (danger && sound && performance.now() - lastDefAlert > 8000) { lastDefAlert = performance.now(); beep(440, 0.2); setTimeout(() => beep(330, 0.2), 220); }
+  if ($('mDefense').classList.contains('open')) renderDefenseModal();
+}
+function devLine(x) {
+  const near = x.rssi > -60 ? 'very close' : x.rssi > -75 ? 'nearby' : 'far';
+  return `<div class="item motion"><span>${x.label}${x.conf === 'possible' ? ' <span class="badge">possible</span>' : x.conf === 'low' ? ' <span class="badge">low confidence</span>' : ''}${x.name && x.name.toLowerCase() !== x.label.toLowerCase() ? ' · ' + x.name : ''}</span><b>${near} · seen ${x.mins}m</b></div>`;
+}
+function renderDefenseModal() {
+  const dv = S.defense;
+  const jamTxt = { ok: ['WiFi link healthy', ''], warn: ['WiFi beacon loss rising', 'hit'], jam: ['Possible WiFi jamming or deauth flooding', 'hit'] }[dv.wifi_jam] || ['', ''];
+  let jam = `<div class="item ${jamTxt[1] === 'hit' ? 'motion' : ''}"><span>📶 ${jamTxt[0]}</span><b>WiFi</b></div>`;
+  if (dv.ble_flood) jam += `<div class="item motion"><span>📡 BLE advertisement flood nearby (possible spam attack)</span><b>Bluetooth</b></div>`;
+  $('dJam').innerHTML = jam;
+  const fill = (id, arr, empty) => $(id).innerHTML = arr.length ? arr.map(devLine).join('') : `<div class="note">${empty}</div>`;
+  fill('dFollow', dv.following, 'Nothing is following you.');
+  fill('dTrackers', dv.trackers, 'No trackers detected nearby.');
+  fill('dCameras', dv.cameras, 'No known cameras detected nearby.');
+}
+$('defense').onclick = () => { renderDefenseModal(); openModal('mDefense'); };
+
+// ---------- popups ----------
+function openModal(id) { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); $(id).classList.add('open'); }
+document.querySelectorAll('.modal').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-close')) m.classList.remove('open'); });
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); $('radarBox').classList.remove('full'); } });
+
+function renderLog() {
+  const log = (DESKTOP() ? S.log : localLog).slice().reverse();
+  logCount = log.length;
+  $('logList').innerHTML = log.length ? log.map(e => `<div class="item ${e.kind}"><span>${e.text}</span><b>${
+    new Date(e.t * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</b></div>`).join('')
+    : '<div class="note">Nothing yet. Detections, timers and alarms show up here.</div>';
+}
+let camImgAt = 0;
+function renderCamView() {
+  const c = S.cam;
+  $('camView').style.display = c ? '' : 'none';
+  if (!c) return;
+  if (c.ok && performance.now() - camImgAt > 450) { camImgAt = performance.now(); $('camImg').src = '/cam.jpg?' + Date.now(); }
+  $('camNote').textContent = c.ok
+    ? `Camera sees ${c.people} ${c.people === 1 ? 'person' : 'people'}${c.people ? ` (${Math.round(c.conf * 100)}% sure)` : ''}. People are boxed in pink. The picture never leaves this device.`
+    : 'Camera offline: ' + c.err;
+}
+// ---- live camera video (only streams while the popup is open) ----
+let liveOn = false, liveRetry = 0, liveTry = 0;
+// the phone app has no Deck server, so it takes the video straight from the camera
+// (name first; the number as a backup for phones that can't look up .local names)
+const CAM_DIRECT = ['http://esp32cam.local:81/stream', 'http://192.168.1.50:81/stream'];
+function liveStart() {
+  liveOn = true;
+  $('liveMsg').textContent = 'CONNECTING TO CAMERA...'; $('liveMsg').style.display = 'flex'; $('liveRec').style.display = 'none';
+  $('liveImg').src = NATIVE ? CAM_DIRECT[liveTry++ % CAM_DIRECT.length] : '/live?' + Date.now();
+}
+function liveStop() {
+  liveOn = false; clearTimeout(liveRetry);
+  $('liveImg').removeAttribute('src');          // closes the stream so the camera is free again
+  $('liveImg').src = 'data:,';
+}
+$('liveImg').onload = () => { if (!liveOn) return; $('liveMsg').style.display = 'none'; $('liveRec').style.display = ''; };
+$('liveImg').onerror = () => {
+  if (!liveOn) return;
+  $('liveRec').style.display = 'none'; $('liveMsg').style.display = 'flex';
+  $('liveMsg').textContent = 'CAMERA NOT REACHABLE · RETRYING...';
+  clearTimeout(liveRetry); liveRetry = setTimeout(() => liveOn && liveStart(), 3000);
+};
+function renderLive() {
+  const open = $('mLive').classList.contains('open');
+  if (!open) { if (liveOn) liveStop(); return; }
+  if (!liveOn) liveStart();
+  const c = S.cam, cv = $('liveBoxes'), box = $('liveBox');
+  const W = box.clientWidth, H = box.clientHeight;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
+  // the picture is 4:3 and centred ("contain"), so map the boxes into that area
+  const sc = Math.min(W / 4, H / 3), iw = 4 * sc, ih = 3 * sc, ox = (W - iw) / 2, oy = (H - ih) / 2;
+  if (c && c.ok && $('liveMsg').style.display === 'none') {
+    g.lineWidth = 3; g.strokeStyle = '#ff3fd0'; g.fillStyle = '#ff3fd0'; g.font = 'bold 16px sans-serif';
+    for (const [x1, y1, x2, y2, sc2] of (c.boxes || [])) {
+      const x = ox + x1 * iw, y = oy + y1 * ih;
+      g.strokeRect(x, y, (x2 - x1) * iw, (y2 - y1) * ih);
+      g.fillText(`person ${Math.round(sc2 * 100)}%`, x + 4, Math.max(18, y - 6));
+    }
+  }
+  $('liveNote').textContent = NATIVE ? 'Live video straight from the ESP32 camera over your Wi-Fi. Person boxes are drawn on the Steam Deck app.'
+    : !c ? 'No camera set up.' : c.ok
+    ? `Camera sees ${c.people} ${c.people === 1 ? 'person' : 'people'}${c.people ? ` (${Math.round(c.conf * 100)}% sure)` : ''}. People are boxed in pink. The video goes straight from the camera to this device and isn't saved.`
+    : 'Person detection offline: ' + c.err;
+}
+$('btnLive').onclick = () => { openModal('mLive'); renderLive(); };
+function renderDevices() {
+  renderCamView();
+  const list = (S.bt_list || (S.bt && S.bt.list) || []);
+  const near = r => r > -55 ? 'very close' : r > -67 ? 'same room' : r > -78 ? 'nearby' : 'far';
+  const icon = { phone: '📱', wearable: '⌚', other: '❔' };
+  $('devList').innerHTML = list.length ? list.map(g => `<div class="item"><span>${icon[g.kind] || '❔'} ${g.maker || ''} ${
+    g.kind === 'other' ? 'unknown gadget' : g.kind === 'wearable' ? 'watch / earbuds' : 'phone'}</span><b>${near(g.rssi)} · ${g.rssi} dBm</b></div>`).join('')
+    : `<div class="note">${S.bt && S.bt.ok ? 'No gadgets picked up right now.' : 'Scanning...'}${
+      S.bt && !S.bt_list ? ' Counts: ' + (S.bt.phones || 0) + ' phones, ' + (S.bt.wearables || 0) + ' watches/earbuds.' : ''}</div>`;
+}
+
+// ---------- bluetooth table + finder ----------
+const BT = { open: false, addr: null, rows: [], dev: null, timer: null, lastOk: 0, angle: 0, smoothT: 0 };
+const btKind = { phone: '📱 Phone', wearable: '⌚ Watch / earbuds', fixed: '🔊 Speaker / TV / printer', other: '❔ Gadget' };
+const btIcon = i => i.startsWith('input-gaming') ? '🎮 Controller' : i.startsWith('audio') ? '🎧 Audio' : i === 'phone' ? '📱 Phone'
+  : i.startsWith('input-keyboard') ? '⌨ Keyboard' : i.startsWith('input-mouse') ? '🖱 Mouse' : i.startsWith('computer') ? '💻 Computer'
+  : i.startsWith('printer') ? '🖨 Printer' : i.startsWith('video') ? '📺 TV / video' : '';
+const btType = r => btIcon(r.icon || '') || btKind[r.kind] || '❔ Gadget';
+const btLabel = r => r.name || (r.alias && !/^[0-9A-F]{2}([-:][0-9A-F]{2}){5}$/i.test(r.alias) ? r.alias : '') || 'Unnamed ' + (r.maker ? r.maker + ' ' : '') + 'device';
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ft = v => v < 3 ? 'under 3 ft' : v < 100 ? Math.round(v) + ' ft' : Math.round(v / 10) * 10 + ' ft';
+const sigPct = r => Math.max(4, Math.min(100, (r + 95) * 1.6));
+const trendTxt = t => t >= 1.5 ? '<span class="bt-up">▲ closer</span>' : t <= -1.5 ? '<span class="bt-down">▼ farther</span>' : '<span style="color:var(--dim)">• steady</span>';
+
+function btRender() {
+  const rows = BT.rows;
+  $('btRows').innerHTML = rows.length ? rows.map((r, i) => `<tr class="dev"><td><span class="bt-name" data-i="${i}">${esc(btLabel(r))}</span>${
+      r.paired ? '<span class="tag mine">YOURS</span>' : ''}${r.connected ? '<span class="tag mine">CONNECTED</span>' : ''}${
+      r.tracker ? `<span class="tag warn">${esc(r.tracker)}</span>` : ''}${r.camera ? '<span class="tag warn">CAMERA</span>' : ''}
+      <div class="bt-sub">${esc(r.maker || '')}${r.maker ? ' · ' : ''}${esc(r.addr)}</div></td>
+    <td>${btType(r)}</td>
+    <td><span class="bt-sig"><i style="width:${sigPct(r.rssi)}%"></i></span>${r.rssi} dBm</td>
+    <td>${r.ft < 3 ? '' : '~'}${ft(r.ft)}</td><td>${trendTxt(r.trend)}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="note">${BT.scanning === false ? 'Scanning is paused while a game is running.' : 'Listening for Bluetooth devices… this takes a few seconds.'}</td></tr>`;
+  $('btRows').querySelectorAll('.bt-name').forEach(el => el.onclick = () => btOpenDev(BT.rows[+el.dataset.i]));
+  if (typeof PAD !== 'undefined' && PAD.el && !PAD.el.isConnected && PAD.el.classList.contains('bt-name')) {   // keep the controller focus
+    const again = $('btRows').querySelector(`.bt-name[data-i="${PAD.el.dataset.i}"]`) || $('btRows').querySelector('.bt-name');
+    if (again) padFocus(again); }
+}
+async function btPoll() {
+  if (!BT.open) return;
+  try {
+    if (BT.addr) {
+      const d = NATIVE ? JSON.parse(NATIVE.btAll(BT.addr)) : await (await fetch('/bt/find/' + encodeURIComponent(BT.addr))).json();
+      if (d.device) { BT.dev = d.device; BT.lastOk = performance.now(); }
+      btDetail();
+    } else {
+      const d = NATIVE ? JSON.parse(NATIVE.btAll('')) : await (await fetch('/bt/all')).json();
+      BT.rows = d.devices || []; BT.scanning = d.scanning; btRender();
+    }
+  } catch (e) {}
+  BT.timer = setTimeout(btPoll, BT.addr ? 1000 : 1500);
+}
+function btOpenDev(r) {
+  BT.addr = r.addr; BT.dev = r; BT.lastOk = performance.now(); BT.smoothT = 0;
+  $('btListView').style.display = 'none'; $('btDetailView').style.display = '';
+  btDetail(); clearTimeout(BT.timer); btPoll();
+}
+$('btBack').onclick = () => { BT.addr = null; $('btDetailView').style.display = 'none'; $('btListView').style.display = '';
+  clearTimeout(BT.timer); btPoll(); };
+$('btnBt').onclick = () => { BT.open = true; BT.addr = null; $('btDetailView').style.display = 'none'; $('btListView').style.display = '';
+  btRender(); openModal('mBt'); clearTimeout(BT.timer); btPoll(); };
+// stop polling once the popup is closed
+new MutationObserver(() => { if (!$('mBt').classList.contains('open')) { BT.open = false; BT.addr = null; clearTimeout(BT.timer); } })
+  .observe($('mBt'), { attributes: true, attributeFilter: ['class'] });
+
+function btDetail() {
+  const r = BT.dev; if (!r) return;
+  $('btTitle').textContent = btLabel(r).toUpperCase();
+  const mins = s => s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h';
+  const addrType = r.addr_type === 'random' ? 'random (privacy: changes every so often)' : r.addr_type === 'public' ? 'public (fixed, from the maker)' : r.addr_type || '?';
+  const row = (k, v) => v === '' || v == null ? '' : `<b>${k}</b><span>${v}</span>`;
+  $('btInfo').innerHTML = [
+    row('TYPE', btType(r)), row('MAKER', esc(r.maker || 'unknown')),
+    row('DISTANCE', r.ft_hi < 3 ? 'within arm\'s reach' : `${r.ft < 3 ? '' : '~'}${ft(r.ft)} <span style="color:var(--dim)">(somewhere between ${ft(r.ft_lo)} and ${ft(r.ft_hi)})</span>`),
+    row('SIGNAL', `${r.rssi} dBm <span style="color:var(--dim)">(latest ${r.raw})</span>`),
+    row('MOVING', trendTxt(r.trend) + (r.connected ? ' <span style="color:var(--dim)">(connected devices broadcast less, so this updates slowly)</span>' : '')),
+    row('ADDRESS', esc(r.addr)), row('ADDRESS TYPE', addrType),
+    row('STATUS', [r.paired ? 'paired with this device' : 'not paired', r.connected ? 'connected' : '', r.trusted ? 'trusted' : ''].filter(Boolean).join(' · ')),
+    row('TX POWER', r.txpower != null ? r.txpower + ' dBm (it says how loud it broadcasts)' : ''),
+    row('FIRST HEARD', mins(r.seen_s) + ' ago'), row('LAST HEARD', r.ago_s < 2 ? 'just now' : mins(Math.round(r.ago_s)) + ' ago'),
+    row('SERVICES', esc((r.services || []).join(', ') || 'none advertised')),
+    row('COMPANY IDS', esc((r.makers || []).join(', ') || 'none')),
+    r.tracker ? row('⚠ TRACKER', `<span style="color:var(--pink)">${esc(r.tracker)}: open DEFENSE SCAN for more</span>`) : '',
+    r.camera ? row('⚠ CAMERA', '<span style="color:var(--pink)">name matches a camera / surveillance device</span>') : '',
+  ].join('');
+  // signal history
+  const [g, w, h] = fit($('btHist')); g.clearRect(0, 0, w, h);
+  g.strokeStyle = '#1d2a38'; g.lineWidth = 1; [-40, -60, -80].forEach(v => { const y = h - (v + 100) / 70 * h;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.fillStyle = '#4d6070'; g.font = '10px monospace'; g.fillText(v + ' dBm', 4, y - 3); });
+  const hs = r.hist || [];
+  if (hs.length > 1) { g.strokeStyle = '#3fe8ff'; g.lineWidth = 2; g.beginPath();
+    hs.forEach(([t, v], i) => { const x = w + t / 60 * w, y = h - (v + 100) / 70 * h; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+}
+
+// finder arrow, animated
+function btDrawArrow() {
+  requestAnimationFrame(btDrawArrow);
+  if (!BT.open || !BT.addr || !BT.dev) return;
+  const [x, w, h] = fit($('btArrow')), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 10, now = performance.now();
+  x.clearRect(0, 0, w, h);
+  const r = BT.dev, lost = now - BT.lastOk > 6000 || r.ago_s > (r.connected ? 45 : 12);
+  BT.smoothT += ((r.trend || 0) - BT.smoothT) * 0.05;
+  const t = BT.smoothT, mode = lost ? 'lost' : t >= 1.5 ? 'closer' : t <= -1.5 ? 'farther' : 'steady';
+  const col = { closer: '#39ff88', farther: '#ff3fd0', steady: '#3fe8ff', lost: '#6f8a80' }[mode];
+  // distance rings: the inner glow grows as you get closer
+  const near = Math.max(0, Math.min(1, (r.rssi + 95) / 60));
+  for (let i = 4; i >= 1; i--) { x.strokeStyle = `rgba(63,232,255,${0.08 + 0.05 * i})`; x.lineWidth = 1;
+    x.beginPath(); x.arc(cx, cy, R * i / 4, 0, Math.PI * 2); x.stroke(); }
+  const gl = x.createRadialGradient(cx, cy, 0, cx, cy, R); gl.addColorStop(0, col + '55'); gl.addColorStop(near, col + '18'); gl.addColorStop(1, col + '00');
+  x.fillStyle = gl; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill();
+  // arrow: points up (ahead) when getting closer, flips down when getting farther, sweeps slowly when steady
+  const want = mode === 'farther' ? Math.PI : mode === 'closer' ? 0 : BT.angle;
+  if (mode === 'steady' || mode === 'lost') BT.angle = Math.sin(now / 1400) * 0.9;
+  else { let d = want - BT.angle; d = Math.atan2(Math.sin(d), Math.cos(d)); BT.angle += d * 0.12; }
+  const pulse = 1 + Math.sin(now / 260) * (mode === 'closer' ? 0.05 : 0.02);
+  x.save(); x.translate(cx, cy); x.rotate(BT.angle); x.scale(pulse, pulse);
+  const L = R * 0.62, W = R * 0.2;
+  x.shadowColor = col; x.shadowBlur = 24; x.fillStyle = col; x.globalAlpha = lost ? 0.4 : 0.95;
+  x.beginPath(); x.moveTo(0, -L); x.lineTo(W * 1.6, -L + W * 2.1); x.lineTo(W * 0.55, -L + W * 2.1); x.lineTo(W * 0.55, L * 0.75);
+  x.lineTo(-W * 0.55, L * 0.75); x.lineTo(-W * 0.55, -L + W * 2.1); x.lineTo(-W * 1.6, -L + W * 2.1); x.closePath(); x.fill();
+  x.restore(); x.globalAlpha = 1; x.shadowBlur = 0;
+  // text
+  x.textAlign = 'center'; x.fillStyle = '#e6fff2'; x.font = `bold ${Math.round(R * 0.2)}px monospace`;
+  x.fillText(lost ? '—' : (r.ft < 3 ? '' : '~') + ft(r.ft), cx, cy + R * 0.98 - R * 0.05);
+  x.font = `bold ${Math.max(12, Math.round(R * 0.085))}px monospace`; x.fillStyle = col;
+  x.fillText({ closer: 'GETTING CLOSER · KEEP GOING', farther: 'GETTING FARTHER · TURN AROUND',
+               steady: 'WALK A FEW STEPS…', lost: 'SIGNAL LOST · TRY ANOTHER SPOT' }[mode], cx, 22);
+}
+requestAnimationFrame(btDrawArrow);
+// link straight to it: …/#bluetooth opens the table, #bluetooth-1 also opens the closest device's finder
+if (location.hash.startsWith('#bluetooth')) setTimeout(() => { $('btnBt').onclick();
+  if (location.hash === '#bluetooth-1') setTimeout(() => BT.rows[0] && btOpenDev(BT.rows[0]), 2500); }, 800);
+
+$('banner').onclick = () => { renderLog(); openModal('mLog'); };
+$('people').onclick = () => { renderDevices(); openModal('mPeople'); };
+$('radarBox').onclick = () => { const f = $('radarBox').classList.toggle('full'); $('radarHint').textContent = f ? 'TAP TO CLOSE' : 'TAP TO EXPAND'; };
+$('clock').onclick = () => { const n = new Date(Date.now() + 3600e3);
+  if (!$('alarmTime').value) $('alarmTime').value = `${pad(n.getHours())}:00`; openModal('mClock'); };
+$('timer').onclick = () => { if (ringing()) { stopRing(); return; } openModal('mTimer'); };
+$('motion').onclick = () => { openModal('mMotion'); };
+function hudOn() { return NATIVE && NATIVE.hudState ? NATIVE.hudState().startsWith('on') : !(S && S.cfg && S.cfg.hud === false); }
+function hudLabel() {
+  $('btnHud').textContent = 'GLASSES HUD: ' + (hudOn() ? 'ON' : 'OFF');
+  $('btnTheme').textContent = 'THEME: ' + (DB ? 'DRAGON BALL' : 'NEON');
+  if (NATIVE && NATIVE.hudState) $('chipHud').style.display = NATIVE.hudState().includes('glasses') ? '' : 'none';
+}
+window.hsGlasses = on => { $('chipHud').style.display = on ? '' : 'none'; };
+$('btnHud').onclick = () => { const on = !hudOn();
+  if (NATIVE && NATIVE.hud) NATIVE.hud(on ? 'on' : 'off'); else post('/cfg/hud/' + (on ? 'on' : 'off'));
+  setTimeout(hudLabel, 400); };
+$('btnHudPrev').onclick = () => { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'));
+  if (NATIVE && NATIVE.hud) NATIVE.hud('preview'); else window.open('/hud?theme=' + THEME + '#preview', '_blank', 'width=1280,height=720'); };
+$('btnTheme').onclick = () => { const t = DB ? 'neon' : 'dragon'; localStorage.setItem('hs_theme', t);
+  if (!NATIVE) post('/cfg/theme/' + t); setTimeout(() => location.reload(), 150); };
+$('btnSettings').onclick = () => { $('glassesRow').style.display = NATIVE ? (NATIVE.hud ? '' : 'none') : ''; hudLabel(); $('desktopOnly').style.display = DESKTOP() ? '' : 'none'; settingsLabels(); openModal('mSettings'); };
+
+// alarm
+$('alarmSet').onclick = () => {
+  const v = $('alarmTime').value; if (!v) return;
+  const [H, M] = v.split(':').map(Number), t = new Date(); t.setHours(H, M, 0, 0);
+  if (t.getTime() <= Date.now()) t.setDate(t.getDate() + 1);
+  setAlarm(t.getTime() / 1000); setTimeout(() => $('mClock').classList.remove('open'), 300);
+};
+$('alarmCancel').onclick = cancelAlarm;
+
+// timer
+[1, 3, 5, 10, 12, 15, 20, 30, 45, 60].forEach(m => {
+  const b = document.createElement('button'); b.textContent = m < 60 ? `${m} MIN` : '1 HOUR';
+  b.onclick = () => { startTimer(m * 60); $('mTimer').classList.remove('open'); }; $('presets').appendChild(b);
+});
+$('tStart').onclick = () => { const m = +$('tMin').value; if (m > 0) { startTimer(m * 60); $('mTimer').classList.remove('open'); } };
+$('tCancel').onclick = () => { cancelTimer(); $('mTimer').classList.remove('open'); };
+
+// calendar
+let calView = new Date();
+function drawBigCal() { monthGrid($('bigCal'), calView.getFullYear(), calView.getMonth(), false);
+  $('bigCalTitle').textContent = MONTHS[calView.getMonth()] + ' ' + calView.getFullYear(); }
+$('calendar').onclick = () => { calView = new Date(); drawBigCal(); $('calOpen').style.display = NATIVE ? 'none' : ''; openModal('mCal'); };
+$('calPrev').onclick = () => { calView = new Date(calView.getFullYear(), calView.getMonth() - 1, 1); drawBigCal(); };
+$('calNext').onclick = () => { calView = new Date(calView.getFullYear(), calView.getMonth() + 1, 1); drawBigCal(); };
+$('calToday').onclick = () => { calView = new Date(); drawBigCal(); };
+$('calOpen').onclick = () => window.open('https://calendar.google.com/calendar/r', '_blank');
+
+// motion
+$('btnRecal').onclick = () => post('/recal');
+$('btnSens').onclick = () => { const o = ['low', 'med', 'high', 'max']; post('/sens/' + o[(o.indexOf(S ? S.sens : 'med') + 1) % o.length]); };
+
+// settings
+function settingsLabels() {
+  $('btnRouter').textContent = 'ROUTER: ' + (routerFront ? 'FRONT' : 'BEHIND');
+  if (S && S.cfg) {
+    $('btnAlert').textContent = 'PHONE ALERT: ' + (S.cfg.alert ? 'ON' : 'OFF'); $('btnAlert').className = S.cfg.alert ? 'pink' : '';
+    $('btnBg').textContent = 'BACKGROUND: ' + (S.cfg.background ? 'ON' : 'OFF'); $('btnBg').className = S.cfg.background ? 'accent' : '';
+  }
+  if (S && S.cam) {
+    const pz = S.cam.paused || 0;
+    $('btnCamPause').textContent = pz ? 'CAMERA: PAUSED ' + Math.ceil(pz / 60) + ' MIN · TAP TO RESUME' : 'CAMERA: ON · TAP TO PAUSE 30 MIN';
+    $('btnCamPause').className = pz ? 'pink' : '';
+  }
+}
+$('btnRouter').onclick = () => { routerFront = !routerFront; localStorage.setItem('hs_router', routerFront ? 'front' : 'behind');
+  if (DESKTOP()) post('/cfg/router/' + (routerFront ? 'front' : 'behind')); settingsLabels(); };
+$('btnCamPause').onclick = () => { post('/cam/pause/' + ((S && S.cam && S.cam.paused) ? 0 : 30)); setTimeout(settingsLabels, 1500); };
+// ---------- other camera apps (ANNKE Sight, AlfredCamera) via Waydroid ----------
+let camsPause = localStorage.getItem('hs_cams_pause') === '1';
+function camsLabels() { $('btnCamsPause').textContent = 'PAUSE MY CAMERA WHILE WATCHING: ' + (camsPause ? 'ON' : 'OFF'); $('btnCamsPause').className = camsPause ? 'pink' : ''; }
+$('btnCams').onclick = () => { camsLabels(); $('camsNote').textContent = 'Opens the app in its own window (Android, through Waydroid). The first open can take about 30 seconds. These cameras only stream through their own apps, so Human Sense can\'t run its people detection on them.'; openModal('mCams'); };
+$('btnCamsPause').onclick = () => { camsPause = !camsPause; localStorage.setItem('hs_cams_pause', camsPause ? '1' : '0'); camsLabels(); };
+function openCamApp(name, label) {
+  post('/open/app/' + name);
+  if (camsPause) post('/cam/pause/30');
+  $('camsNote').textContent = 'Opening ' + label + '...' + (camsPause ? ' Human Sense camera paused for 30 min (resume in Settings).' : '');
+}
+$('btnAnnke').onclick = () => openCamApp('annke', 'ANNKE Sight');
+$('btnAlfred').onclick = () => openCamApp('alfred', 'AlfredCamera');
+
+$('btnSwap').onclick = () => { swap = !swap; localStorage.setItem('hs_swap', swap ? '1' : '0'); if (DESKTOP()) post('/cfg/swap/' + (swap ? 1 : 0)); };
+$('btnAlert').onclick = () => { if (DESKTOP()) { post('/cfg/alert/' + (S.cfg.alert ? 'off' : 'on')); S.cfg.alert = !S.cfg.alert; settingsLabels(); } };
+$('btnBg').onclick = () => { if (DESKTOP()) { post('/cfg/background/' + (S.cfg.background ? 'off' : 'on')); S.cfg.background = !S.cfg.background; settingsLabels(); } };
+$('chipPhone').onclick = () => { if (DESKTOP()) post('/cfg/alert/on'); };   // re-sends a test ping
+
+// dock
+const soundLbl = () => { $('btnSound').textContent = 'SOUND: ' + (sound ? 'ON' : 'OFF'); $('btnSound').className = sound ? 'accent' : ''; };
+soundLbl();
+$('btnSound').onclick = () => { sound = !sound; localStorage.setItem('hs_sound', sound ? '1' : '0'); soundLbl(); if (sound) beep(660, 0.08); };
+$('btnPower').onclick = () => { openModal('mPower'); renderPower(); };
+document.querySelectorAll('#mPower [data-prof]').forEach(b => b.onclick = () => post('/power/profile/' + b.dataset.prof));
+document.querySelectorAll('#mPower [data-tdp]').forEach(b => b.onclick = () => post('/power/tdp/' + b.dataset.tdp));
+$('pwSlider').oninput = () => { $('pwTdpVal').textContent = $('pwSlider').value + ' W'; };
+$('pwSlider').onchange = () => post('/power/tdp/' + $('pwSlider').value);
+$('pwBoost').onclick = () => post('/power/boost/' + (S.power && S.power.boost ? '0' : '1'));
+$('btnSleep').onclick = () => { $('sleep').style.display = 'flex'; document.documentElement.requestFullscreen?.().catch(() => {}); };
+$('sleep').onclick = () => { $('sleep').style.display = 'none'; document.exitFullscreen?.().catch(() => {}); };
+
+// ---------- data ----------
+function connect() {
+  if (NATIVE) { setInterval(() => { try { S = JSON.parse(NATIVE.snapshot()); if (S.state) requestAnimationFrame(render); } catch (e) {} }, 150); return; }
+  const es = new EventSource('/stream');
+  let ver0 = null;
+  es.onmessage = e => { S = JSON.parse(e.data);
+    if (ver0 === null) ver0 = S.ver; else if (S.ver !== ver0) { location.reload(); return; }
+    if (location.hash === '#demo' && S.threshold) { const t = performance.now() / 3000;  // preview mode
+      Object.assign(S, { state: 'PRESENCE', presence: true, side: Math.sin(t), closeness: 0.5 + 0.4 * Math.sin(t * 1.3),
+        trend: Math.cos(t * 1.3) * S.threshold * 0.5 }); if (location.search.includes('still')) { pos.a = 1; pos.f = direction().fb === 'BEHIND' ? -1 : 1; } }
+    requestAnimationFrame(render); };
+  es.onerror = () => { es.close(); $('bBig').textContent = 'RECONNECTING'; setTimeout(connect, 1500); };
+}
+// ---------- Whobee FPV live tile: the FPV receiver's picture, tap to open the app ----------
+const WHOBEE = 'http://127.0.0.1:8766';
+let fpvWs = null, fpvRunning = false, fpvLastFrame = 0;
+const fpvCtx = $('fpvCv').getContext('2d');
+let fpvImg = null;
+function fpvChan(mhz) {
+  const B = { R: [5658,5695,5732,5769,5806,5843,5880,5917], F: [5740,5760,5780,5800,5820,5840,5860,5880],
+              A: [5865,5845,5825,5805,5785,5765,5745,5725], B: [5733,5752,5771,5790,5809,5828,5847,5866],
+              E: [5705,5685,5665,5645,5885,5905,5925,5945], L: [5362,5399,5436,5473,5510,5547,5584,5621] };
+  for (const b in B) { const i = B[b].findIndex(f => Math.abs(f - mhz) < 3); if (i >= 0) return b + (i + 1); }
+  return '';
+}
+function fpvConnect() {
+  if (fpvWs) return;
+  fpvWs = new WebSocket(WHOBEE.replace('http', 'ws') + '/video?fps=15');
+  fpvWs.binaryType = 'arraybuffer';
+  fpvWs.onmessage = e => {
+    const dv = new DataView(e.data), w = dv.getUint32(0, true), h = dv.getUint32(4, true);
+    const cv = $('fpvCv');
+    if (cv.width !== w || cv.height !== h || !fpvImg) { cv.width = w; cv.height = h; fpvImg = fpvCtx.createImageData(w, h); }
+    const src = new Uint8Array(e.data, 8, w * h * 4), dst = fpvImg.data;
+    dst.set(src);
+    for (let i = 3; i < dst.length; i += 4) dst[i] = 255;   // the receiver sends RGBx: make it opaque
+    fpvCtx.putImageData(fpvImg, 0, 0);
+    fpvLastFrame = performance.now();
+  };
+  fpvWs.onclose = () => { fpvWs = null; };
+}
+async function fpvTick() {
+  if (NATIVE) {   // handheld: the tile opens fpvDROID (hidden if it isn't installed)
+    const has = NATIVE.hasFpv && NATIVE.hasFpv();
+    $('fpv').style.display = has ? '' : 'none';
+    if (has && !fpvTick.done) { fpvTick.done = true;
+      $('fpv').querySelector('.top b').textContent = 'FPV DROID';
+      $('fpv').querySelector('#fpvOff .t').textContent = 'FPV DROID';
+      $('fpv').querySelector('#fpvOff img').src = 'whobee.svg';
+      $('fpvOffS').textContent = 'Tap (or press A) to open fpvDROID'; }
+    return;
+  }
+  let m = null;
+  try { m = await (await fetch(WHOBEE + '/mini', { cache: 'no-store' })).json(); } catch (e) { m = null; }
+  fpvRunning = !!m;
+  if (m) fpvConnect(); else if (fpvWs) { fpvWs.close(); fpvWs = null; }
+  const live = m && performance.now() - fpvLastFrame < 1500;
+  $('fpvOff').style.display = live ? 'none' : 'flex';
+  $('fpvOffS').textContent = !m ? 'Not running · tap to open the FPV receiver'
+    : !m.open ? 'No adapter plugged in · tap to open'
+    : m.mode === 'scan' ? 'Scanning for your quad...'
+    : m.mode === 'sweep' ? 'Looking at the spectrum...'
+    : 'No signal · tap to open';
+  const ch = m && m.mhz ? fpvChan(m.mhz) : '';
+  $('fpvInfo').innerHTML = live
+    ? `<b>${ch || ''}</b> ${m.mhz ? m.mhz.toFixed(0) + ' MHz' : ''} · ${m.kind === 'hdzero' ? 'HDZERO' : 'ANALOG'} · SNR ${m.snr != null ? Math.round(m.snr) + ' dB' : '--'}${m.demo ? ' · DEMO' : ''}`
+    : '';
+}
+$('fpv').onclick = () => {
+  if (NATIVE) { $('fpvOffS').textContent = NATIVE.openFpv() ? 'Opening fpvDROID...' : 'fpvDROID not found'; return; }
+  $('fpvOffS').textContent = 'Opening Whobee FPV...';
+  fetch('/open/whobee', { method: 'POST' });
+};
+fpvTick();
+setInterval(fpvTick, NATIVE ? 5000 : 1000);
+
+// ---------- controller (Anbernic and other Android handhelds) ----------
+// The Android app turns the buttons into hsPad(key): D-pad moves a glowing focus box, A = press,
+// B = close / back, X = camera, Y = Bluetooth, Start = settings, Select = log, L1/R1 = previous/next.
+const PAD = { el: null };
+function padScope() {
+  const ov = [...document.querySelectorAll('.overlay')].find(o => getComputedStyle(o).display !== 'none');
+  return ov || document.querySelector('.modal.open') || document.querySelector('main');
+}
+function padItems(scope) {
+  const els = [...scope.querySelectorAll('button, .grid > .box, .chip, .bt-name, input, select')];
+  return els.filter(el => { if (el.disabled) return false; const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; });
+}
+function padFocus(el) {
+  if (PAD.el) PAD.el.classList.remove('padfocus');
+  PAD.el = el; if (!el) return;
+  el.classList.add('padfocus');
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  if (el.matches('input, select')) el.focus({ preventScroll: true });
+  else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+function padMove(dir) {
+  const scope = padScope(), items = padItems(scope);
+  if (!items.length) return;
+  if (!PAD.el || !items.includes(PAD.el)) {   // new screen: start on the first useful thing
+    return padFocus(items.find(el => !el.hasAttribute('data-close')) || items[0]); }
+  const a = PAD.el.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bestScore = Infinity;
+  for (const el of items) {
+    if (el === PAD.el || PAD.el.contains(el) || el.contains(PAD.el)) continue;
+    const b = el.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+    const dx = bx - ax, dy = by - ay;
+    const main = dir === 'ArrowLeft' ? -dx : dir === 'ArrowRight' ? dx : dir === 'ArrowUp' ? -dy : dy;
+    const side = dir === 'ArrowLeft' || dir === 'ArrowRight' ? Math.abs(dy) : Math.abs(dx);
+    // edge gap in the travel direction, so wide tiles next to each other still count
+    const gap = dir === 'ArrowLeft' ? a.left - b.right : dir === 'ArrowRight' ? b.left - a.right
+      : dir === 'ArrowUp' ? a.top - b.bottom : b.top - a.bottom;
+    if (main <= 2 || gap < -Math.min(a.width, a.height) / 2) continue;
+    const score = Math.max(0, gap) + side * 2;
+    if (score < bestScore) { bestScore = score; best = el; }
+  }
+  if (best) padFocus(best);
+}
+function padStep(d) {
+  const items = padItems(padScope()); if (!items.length) return;
+  const i = items.indexOf(PAD.el);
+  padFocus(items[(i < 0 ? 0 : i + d + items.length) % items.length]);
+}
+function padBack() {
+  const ov = [...document.querySelectorAll('.overlay')].find(o => getComputedStyle(o).display !== 'none');
+  if (ov) { (ov.id === 'sneak' ? $('snExit') : ov).click(); return true; }
+  if ($('mBt').classList.contains('open') && BT.addr) { $('btBack').click(); return true; }
+  const m = document.querySelector('.modal.open');
+  if (m) { m.classList.remove('open'); padFocus(null); return true; }
+  if ($('radarBox').classList.contains('full')) { $('radarBox').click(); return true; }
+  return false;
+}
+window.hsPad = key => {
+  if (key === 'Back') return padBack();
+  if (key.startsWith('Arrow')) {
+    const el = PAD.el;   // let the time/number boxes take up/down for their value
+    if (el && el.matches('input') && document.activeElement === el && (key === 'ArrowUp' || key === 'ArrowDown')) {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return true; }
+    padMove(key); return true;
+  }
+  if (key === 'Enter') {
+    const ov = [...document.querySelectorAll('.overlay')].find(o => getComputedStyle(o).display !== 'none');
+    if (ov && ov.id === 'sleep') { ov.click(); return true; }
+    if (!PAD.el || !padItems(padScope()).includes(PAD.el)) { padMove('ArrowDown'); return true; }
+    const el = PAD.el;
+    if (el.matches('input')) { try { el.showPicker(); } catch (e) { el.focus(); } }
+    else { el.click(); setTimeout(() => { if (!padItems(padScope()).includes(PAD.el)) padMove('ArrowDown'); }, 60); }
+    return true;
+  }
+  if (key === 'PadL1' || key === 'PadR1') { padStep(key === 'PadL1' ? -1 : 1); return true; }
+  const shortcut = { PadX: 'btnLive', PadY: 'btnBt', PadStart: 'btnSettings', PadSelect: 'banner' }[key];
+  if (shortcut && !document.querySelector('.modal.open')) { $(shortcut).click(); setTimeout(() => padMove('ArrowDown'), 60); return true; }
+  return false;
+};
+// a touch hides the controller focus box
+addEventListener('pointerdown', () => { if (PAD.el) padFocus(null); }, true);
+
+connect();
+tickClock();
+
+// ---------- SNEAK game ----------
+let sn = { phase: 'idle', len: 15, t0: 0 };
+const best = () => +(localStorage.getItem('hs_best') || 0);
+function snStats() {
+  $('snStats').textContent = `STREAK ${localStorage.getItem('hs_streak') || 0}  ·  BEST ${best()}  ·  ESCAPES ${localStorage.getItem('hs_wins') || 0}`;
+}
+$('btnSneak').onclick = () => { $('sneak').style.display = 'flex'; sn.phase = 'idle'; $('snTimer').textContent = ''; snStats(); };
+$('snExit').onclick = () => { $('sneak').style.display = 'none'; sn.phase = 'idle'; };
+$('snLen').onclick = () => { sn.len = { 10: 15, 15: 20, 20: 30, 30: 10 }[sn.len]; $('snLen').textContent = `TIME: ${sn.len} S`; };
+$('snStart').onclick = () => {
+  if (!S || S.state === 'LEARNING' || !S.threshold) { $('snMsg').textContent = 'Wait for the sensor to finish learning the room first.'; return; }
+  sn.phase = 'count'; sn.t0 = performance.now(); $('snTimer').className = 'timerTxt';
+  $('snMsg').textContent = 'Get ready... put the device down.';
+};
+function sneakTick() {
+  if (sn.phase === 'idle' || sn.phase === 'done') return;
+  const el = (performance.now() - sn.t0) / 1000;
+  if (sn.phase === 'count') {
+    const left = 3 - el;
+    $('snTimer').textContent = Math.ceil(left);
+    if (left <= 0) { sn.phase = 'run'; sn.t0 = performance.now(); $('snMsg').textContent = 'GO. Slow and smooth...'; if (sound) beep(990, 0.2); }
+    return;
+  }
+  const left = sn.len - el;
+  $('snTimer').textContent = Math.max(0, left).toFixed(1);
+  if (S.presence) {
+    sn.phase = 'done'; $('snTimer').className = 'timerTxt caught'; $('snTimer').textContent = 'CAUGHT';
+    $('snMsg').textContent = `The sensor spotted you after ${el.toFixed(1)} s.`;
+    localStorage.setItem('hs_streak', 0); if (sound) beep(220, 0.5); snStats();
+  } else if (left <= 0) {
+    sn.phase = 'done'; $('snTimer').textContent = 'ESCAPED';
+    const st = +(localStorage.getItem('hs_streak') || 0) + 1;
+    localStorage.setItem('hs_streak', st); localStorage.setItem('hs_wins', +(localStorage.getItem('hs_wins') || 0) + 1);
+    if (st > best()) localStorage.setItem('hs_best', st);
+    $('snMsg').textContent = 'You made it without tripping the sensor.'; if (sound) { beep(880); setTimeout(() => beep(1320), 150); }
+    snStats();
+  }
+}
+</script>
+</body>
+</html>

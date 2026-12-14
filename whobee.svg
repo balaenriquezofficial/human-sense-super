@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#39ff88"/><stop offset="0.5" stop-color="#3fe8ff"/><stop offset="1" stop-color="#ff3fd0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.55" r="0.5">
+      <stop offset="0" stop-color="#ffb43f" stop-opacity="0.32"/><stop offset="1" stop-color="#ffb43f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fe8ff" stop-opacity="0.55"/><stop offset="1" stop-color="#3fe8ff" stop-opacity="0.15"/>
+    </linearGradient>
+    <clipPath id="bodyclip"><ellipse cx="64" cy="80" rx="25" ry="29"/></clipPath>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="#05060a" stroke="url(#edge)" stroke-width="3"/>
+  <circle cx="64" cy="70" r="52" fill="url(#glow)"/>
+  <!-- video signal waves -->
+  <g fill="none" stroke-linecap="round" stroke-width="3">
+    <path d="M96 22 a14 14 0 0 1 10 10" stroke="#39ff88"/>
+    <path d="M98 13 a24 24 0 0 1 17 17" stroke="#39ff88" opacity="0.55"/>
+  </g>
+  <!-- wings -->
+  <g stroke="#3fe8ff" stroke-width="2.5">
+    <ellipse cx="38" cy="50" rx="20" ry="13" transform="rotate(-28 38 50)" fill="url(#wing)"/>
+    <ellipse cx="90" cy="50" rx="20" ry="13" transform="rotate(28 90 50)" fill="url(#wing)"/>
+  </g>
+  <!-- body with stripes -->
+  <ellipse cx="64" cy="80" rx="25" ry="29" fill="#ffb43f"/>
+  <g clip-path="url(#bodyclip)" fill="#14110a">
+    <rect x="30" y="74" width="70" height="8"/>
+    <rect x="30" y="90" width="70" height="8"/>
+    <rect x="30" y="105" width="70" height="8"/>
+  </g>
+  <ellipse cx="64" cy="80" rx="25" ry="29" fill="none" stroke="#ffcf7a" stroke-width="2"/>
+  <path d="M64 109 l-4 7 h8 z" fill="#14110a"/>
+  <!-- head -->
+  <circle cx="64" cy="50" r="17" fill="#ffb43f" stroke="#ffcf7a" stroke-width="2"/>
+  <!-- antennae -->
+  <g fill="none" stroke="#14110a" stroke-width="3" stroke-linecap="round">
+    <path d="M57 35 q-5 -12 -13 -14"/><path d="M71 35 q5 -12 13 -14"/>
+  </g>
+  <circle cx="44" cy="21" r="3.5" fill="#ff3fd0"/><circle cx="84" cy="21" r="3.5" fill="#ff3fd0"/>
+  <!-- FPV goggles -->
+  <rect x="45" y="42" width="38" height="14" rx="6" fill="#111418" stroke="#39ff88" stroke-width="2"/>
+  <rect x="49" y="45" width="13" height="8" rx="3" fill="#3fe8ff" opacity="0.85"/>
+  <rect x="66" y="45" width="13" height="8" rx="3" fill="#3fe8ff" opacity="0.85"/>
+  <rect x="51" y="46" width="4" height="2" rx="1" fill="#e8fbff"/><rect x="68" y="46" width="4" height="2" rx="1" fill="#e8fbff"/>
+  <!-- smile -->
+  <path d="M58 60 q6 5 12 0" fill="none" stroke="#14110a" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
