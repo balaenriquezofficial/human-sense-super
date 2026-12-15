@@ -23,7 +23,7 @@ clear, with alerts floating at the edges. There's also an Android app (tested on
 
 *Screenshots and the demo videos come from the built-in demo mode, with made-up people and devices, not a real camera.*
 
-Videos: **[ad, real hardware (Legion Go S + AR glasses)](docs/human-sense-super-ad.mp4)** · [demo (landscape)](docs/human-sense-super-demo.mp4) · [YouTube Short version](docs/human-sense-super-short.mp4) · [Short on YouTube](https://youtube.com/shorts/JIjnwLaspJQ)
+Videos: **[ad, real hardware (Legion Go S + AR glasses)](https://youtu.be/Zdgh-LM0iqM)** ([mp4](docs/human-sense-super-ad.mp4)) · [demo (landscape)](docs/human-sense-super-demo.mp4) · [YouTube Short version](docs/human-sense-super-short.mp4) · [Short on YouTube](https://youtube.com/shorts/JIjnwLaspJQ)
 
 ## Try it with no hardware (demo mode)
 
