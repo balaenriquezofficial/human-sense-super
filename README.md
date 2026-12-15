@@ -21,9 +21,9 @@ clear, with alerts floating at the edges. There's also an Android app (tested on
 | **Fall detected** | **Bluetooth finder** | **Through AR glasses** |
 | ![](docs/screens/4-fall-detected.jpg) | ![](docs/screens/5-bluetooth-finder.jpg) | ![](docs/screens/6-glasses-fall-alert.jpg) |
 
-*Screenshots and videos come from the built-in demo mode, with made-up people and devices, not a real camera.*
+*Screenshots and the demo videos come from the built-in demo mode, with made-up people and devices, not a real camera.*
 
-Videos: [demo (landscape)](docs/human-sense-super-demo.mp4) · [YouTube Short version](docs/human-sense-super-short.mp4)
+Videos: **[ad, real hardware (Legion Go S + AR glasses)](docs/human-sense-super-ad.mp4)** · [demo (landscape)](docs/human-sense-super-demo.mp4) · [YouTube Short version](docs/human-sense-super-short.mp4) · [Short on YouTube](https://youtube.com/shorts/JIjnwLaspJQ)
 
 ## Try it with no hardware (demo mode)
 
@@ -88,4 +88,4 @@ Made by **Whobeefpv** & **Claude**. Big thanks to the people whose work made thi
   Valve's steamos-manager and [Waydroid](https://waydro.id).
 
 Full list, licenses, the Dragon Ball fan-tribute note and trademarks: **[CREDITS.md](CREDITS.md)**.
-The video soundtrack is original, synthesized by `demo/make_music.py`. Code license: MIT (see `LICENSE`).
+The demo videos' soundtrack is original, synthesized by `demo/make_music.py`. The ad's rap is original, made by Whobeefpv. Code license: MIT (see `LICENSE`).
