@@ -88,4 +88,4 @@ Made by **Whobeefpv** & **Claude**. Big thanks to the people whose work made thi
   Valve's steamos-manager and [Waydroid](https://waydro.id).
 
 Full list, licenses, the Dragon Ball fan-tribute note and trademarks: **[CREDITS.md](CREDITS.md)**.
-The demo videos' soundtrack is original, synthesized by `demo/make_music.py`. The ad's rap is original, made by Whobeefpv. Code license: MIT (see `LICENSE`).
+The demo videos' soundtrack is original, synthesized by `demo/make_music.py`. Code license: MIT (see `LICENSE`).
